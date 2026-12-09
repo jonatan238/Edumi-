@@ -1,4 +1,4 @@
--- Classroom OS · esquema inicial (capa 1, versión 0.1).
+-- Edumi · esquema inicial (capa 1, versión 0.1).
 -- Entidades según la sección 12.3 del documento maestro.
 -- Todas las tablas de contenido tienen created_at, updated_at y deleted_at (papelera).
 

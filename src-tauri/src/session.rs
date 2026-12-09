@@ -362,7 +362,7 @@ pub fn session_open_projector(app: AppHandle, monitor_index: usize) -> Result<()
     let window = match app.get_webview_window(PROJECTOR) {
         Some(existing) => existing,
         None => WebviewWindowBuilder::new(&app, PROJECTOR, WebviewUrl::App("index.html".into()))
-            .title("Classroom OS · Proyector")
+            .title("Edumi · Proyector")
             .decorations(false)
             .inner_size(1280.0, 720.0)
             .build()

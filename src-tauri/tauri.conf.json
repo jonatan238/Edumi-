@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Classroom OS",
+  "productName": "Edumi",
   "version": "0.1.0",
   "identifier": "com.classroomos.desktop",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Classroom OS",
+        "title": "Edumi",
         "width": 1440,
         "height": 900,
         "minWidth": 1024,

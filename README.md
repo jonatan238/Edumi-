@@ -1,4 +1,4 @@
-# Classroom OS
+# Edumi
 
 Aplicación de escritorio para docentes (Windows), hecha con Tauri 2, Rust, SQLite, React y Tailwind. Diseño según `classroom.pdf` (Documento maestro v0.2).
 

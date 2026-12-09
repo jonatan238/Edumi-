@@ -211,7 +211,7 @@ function AddResourceModal({ open, onClose, onCreate }: { open: boolean; onClose:
         </Button>
       }
     >
-      <p className="text-sm text-slate-text">Se guarda la ruta del archivo. El archivo no se copia: si lo movés, Classroom OS te avisa para volver a vincularlo.</p>
+      <p className="text-sm text-slate-text">Se guarda la ruta del archivo. El archivo no se copia: si lo movés, Edumi te avisa para volver a vincularlo.</p>
       <Field label="Nombre">
         <TextInput autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Gramática inglesa · Swan" />
       </Field>

@@ -1,6 +1,6 @@
 {
   "identifier": "default",
-  "description": "Permisos de las ventanas de Classroom OS: docente y proyector.",
+  "description": "Permisos de las ventanas de Edumi: docente y proyector.",
   "windows": [
     "main",
     "projector"

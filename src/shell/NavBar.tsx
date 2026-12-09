@@ -48,7 +48,7 @@ export function NavBar({ page, visible, onNavigate, onSearch, onFullscreen }: Pr
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-hint text-azul">
           <GraduationCap size={16} strokeWidth={2} />
         </span>
-        <span className="hidden font-display text-[12px] font-semibold xl:inline">Classroom OS</span>
+        <span className="hidden font-display text-[12px] font-semibold xl:inline">Edumi</span>
       </button>
 
       <div ref={group} className="relative flex min-w-0 items-center gap-0.5 overflow-visible">

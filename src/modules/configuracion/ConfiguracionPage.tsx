@@ -156,7 +156,7 @@ export default function ConfiguracionPage(_props: PageProps) {
 
           {section === "acerca" && (
             <div className="space-y-4 text-sm">
-              <div className="font-display text-2xl font-semibold">Classroom OS</div>
+              <div className="font-display text-2xl font-semibold">Edumi</div>
               <p className="text-slate-text">Versión 0.1.0 · Capa 2 en curso</p>
               <p className="text-slate-text">
                 Esta versión incluye la base de datos, los 12 módulos con sus registros principales, la sesión de clase con proyector y la trivia.

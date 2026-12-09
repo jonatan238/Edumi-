@@ -77,7 +77,7 @@ export function parseExport(text: string): { collection: { name: string; descrip
   } catch {
     throw new Error("El archivo no es un JSON válido.");
   }
-  if (parsed.format !== EXPORT_FORMAT) throw new Error("El archivo no fue exportado desde Classroom OS.");
+  if (parsed.format !== EXPORT_FORMAT) throw new Error("El archivo no fue exportado desde Edumi.");
   if (parsed.version !== EXPORT_VERSION) throw new Error(`Versión de formato ${String(parsed.version)} no compatible con esta versión de la app.`);
   if (!Array.isArray(parsed.items)) throw new Error("El archivo no tiene la lista de ítems.");
   const items: ValidItem[] = [];

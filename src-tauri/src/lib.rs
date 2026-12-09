@@ -63,5 +63,5 @@ pub fn run() {
             session::session_end,
         ])
         .run(tauri::generate_context!())
-        .expect("No se pudo iniciar Classroom OS");
+        .expect("No se pudo iniciar Edumi");
 }

@@ -18,7 +18,7 @@ export async function call<T>(command: string, args?: Record<string, unknown>): 
     const { mockInvoke } = await import("../dev/mockBackend");
     return mockInvoke(command, args) as Promise<T>;
   }
-  throw new Error("Classroom OS necesita la aplicación de escritorio para funcionar.");
+  throw new Error("Edumi necesita la aplicación de escritorio para funcionar.");
 }
 
 /** Etiqueta de la ventana actual: "main" (docente) o "projector". */
