@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Archive, DownloadCloud, RotateCcw, Trash2 } from "lucide-react";
+import { checkForUpdate, installPendingUpdate, type UpdateStatus } from "../../lib/updates";
 import { backupFolder, createBackup, formatBytes, listBackups, restoreBackup, type BackupInfo } from "../../lib/backups";
 import { db, errorText, type Row } from "../../lib/db";
 import { useSettings } from "../../lib/settings";
@@ -11,13 +12,14 @@ import type { MonitorInfo } from "../../domain/types";
 import { Button, Card, ComingSoon, ConfirmDialog, Empty, ErrorNotice, Field, PageHeader, Select, TextInput, Toggle } from "../../ui";
 import type { PageProps } from "../../shell/types";
 
-type Section = "general" | "datos" | "proyector" | "ia" | "acerca";
+type Section = "general" | "datos" | "proyector" | "ia" | "actualizaciones" | "acerca";
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: "general", label: "General" },
   { id: "datos", label: "Datos y papelera" },
   { id: "proyector", label: "Proyector" },
   { id: "ia", label: "Asistente IA" },
+  { id: "actualizaciones", label: "Actualizaciones" },
   { id: "acerca", label: "Acerca de" },
 ];
 
@@ -154,6 +156,8 @@ export default function ConfiguracionPage(_props: PageProps) {
             </>
           )}
 
+          {section === "actualizaciones" && <UpdatesSection onError={setError} />}
+
           {section === "acerca" && (
             <div className="space-y-4 text-sm">
               <div className="font-display text-2xl font-semibold">Edumi</div>
@@ -167,6 +171,56 @@ export default function ConfiguracionPage(_props: PageProps) {
         </Card>
       </div>
     </>
+  );
+}
+
+function UpdatesSection({ onError }: { onError: (m: string | null) => void }) {
+  const [status, setStatus] = useState<UpdateStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const check = async () => {
+    setBusy(true);
+    onError(null);
+    try {
+      setStatus(await checkForUpdate());
+    } catch (e) {
+      onError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const install = async () => {
+    setBusy(true);
+    onError(null);
+    try {
+      await installPendingUpdate();
+    } catch (e) {
+      onError(errorText(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4 rounded-2xl bg-white/70 p-4 text-sm">
+      <div className="section-label">Actualizaciones</div>
+      <p className="text-slate-text">La versión instalada es la 0.1.0. Las actualizaciones se publican en GitHub y se verifican con firma antes de instalarse.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="secondary" onClick={check} disabled={busy}>
+          Buscar actualizaciones
+        </Button>
+        {status && !status.available && <span className="text-verde">Estás en la última versión.</span>}
+        {status?.available && (
+          <>
+            <span>Hay una versión nueva: <strong>{status.version}</strong></span>
+            <Button variant="primary" onClick={install} disabled={busy}>
+              Instalar y reiniciar
+            </Button>
+          </>
+        )}
+      </div>
+      {status?.available && status.notes && <p className="whitespace-pre-line text-[12px] text-slate-text">{status.notes}</p>}
+    </div>
   );
 }
 
