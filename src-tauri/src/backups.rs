@@ -1,0 +1,184 @@
+//! Respaldos de la base (sección 16.2): copias con VACUUM INTO en una carpeta propia de la app,
+//! verificación de integridad, poda a la cantidad configurada y restauración con copia de seguridad previa.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use rusqlite::{backup::Backup, Connection, OpenFlags};
+use serde::Serialize;
+use tauri::{AppHandle, Manager, State};
+
+use crate::db::{conn, err, Db};
+
+const PREFIX: &str = "classroom-os-";
+const SUFFIX: &str = ".sqlite3";
+const DEFAULT_KEEP: usize = 10;
+
+#[derive(Serialize, Clone)]
+pub struct BackupInfo {
+    pub name: String,
+    pub path: String,
+    pub bytes: u64,
+    pub modified_ms: u64,
+}
+
+pub fn backup_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = app.path().app_data_dir().map_err(err)?.join("respaldos");
+    fs::create_dir_all(&dir).map_err(err)?;
+    Ok(dir)
+}
+
+fn is_backup_name(name: &str) -> bool {
+    name.starts_with(PREFIX) && name.ends_with(SUFFIX) && !name.contains(['/', '\\']) && name.len() < 120
+}
+
+fn info_of(path: &Path) -> Option<BackupInfo> {
+    let name = path.file_name()?.to_str()?.to_string();
+    if !is_backup_name(&name) {
+        return None;
+    }
+    let meta = fs::metadata(path).ok()?;
+    let modified_ms = meta
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_millis() as u64;
+    Some(BackupInfo { name, path: path.to_string_lossy().into(), bytes: meta.len(), modified_ms })
+}
+
+pub fn list(dir: &Path) -> Vec<BackupInfo> {
+    let mut items: Vec<BackupInfo> = fs::read_dir(dir)
+        .map(|entries| entries.flatten().filter_map(|e| info_of(&e.path())).collect())
+        .unwrap_or_default();
+    // Los nombres llevan la fecha: orden alfabético = orden cronológico.
+    items.sort_by(|a, b| b.name.cmp(&a.name));
+    items
+}
+
+/// Borra los respaldos más viejos hasta quedarse con `keep`.
+pub fn prune(dir: &Path, keep: usize) -> Result<usize, String> {
+    let items = list(dir);
+    let mut removed = 0;
+    for old in items.iter().skip(keep) {
+        fs::remove_file(&old.path).map_err(err)?;
+        removed += 1;
+    }
+    Ok(removed)
+}
+
+/// Verifica que un archivo de respaldo se pueda abrir y que la base esté íntegra.
+pub fn verify(path: &Path) -> Result<(), String> {
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(err)?;
+    let result: String = conn
+        .query_row("PRAGMA integrity_check", [], |row| row.get(0))
+        .map_err(|e| format!("El respaldo no se pudo leer: {e}"))?;
+    if result != "ok" {
+        return Err(format!("El respaldo tiene problemas de integridad: {result}"));
+    }
+    Ok(())
+}
+
+fn create_in(conn: &Connection, dir: &Path) -> Result<BackupInfo, String> {
+    let stamp: String = conn
+        .query_row("SELECT strftime('%Y%m%d-%H%M%f', 'now')", [], |row| row.get(0))
+        .map_err(err)?;
+    let name = format!("{PREFIX}{stamp}{SUFFIX}");
+    let target = dir.join(&name);
+    conn.execute("VACUUM INTO ?1", [target.to_string_lossy().as_ref()])
+        .map_err(|e| format!("No se pudo crear el respaldo: {e}"))?;
+    verify(&target)?;
+    info_of(&target).ok_or_else(|| "No se pudo registrar el respaldo".to_string())
+}
+
+#[tauri::command]
+pub fn backup_list(app: AppHandle) -> Result<Vec<BackupInfo>, String> {
+    Ok(list(&backup_dir(&app)?))
+}
+
+#[tauri::command]
+pub fn backup_folder(app: AppHandle) -> Result<String, String> {
+    Ok(backup_dir(&app)?.to_string_lossy().into())
+}
+
+#[tauri::command]
+pub fn backup_create(app: AppHandle, db: State<'_, Db>) -> Result<BackupInfo, String> {
+    let dir = backup_dir(&app)?;
+    let conn = conn(&db)?;
+    let info = create_in(&conn, &dir)?;
+    prune(&dir, keep_from_settings(&conn))?;
+    Ok(info)
+}
+
+fn keep_from_settings(conn: &Connection) -> usize {
+    conn.query_row("SELECT value FROM settings WHERE key = 'backupKeep'", [], |row| row.get::<_, String>(0))
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|n| *n >= 1)
+        .unwrap_or(DEFAULT_KEEP)
+}
+
+/// Restaura un respaldo sobre la base en uso. Antes guarda una copia de la base actual.
+#[tauri::command]
+pub fn backup_restore(app: AppHandle, db: State<'_, Db>, name: String) -> Result<BackupInfo, String> {
+    if !is_backup_name(&name) {
+        return Err("Nombre de respaldo no válido".into());
+    }
+    let dir = backup_dir(&app)?;
+    let source = dir.join(&name);
+    if !source.is_file() {
+        return Err("El respaldo ya no está en la carpeta".into());
+    }
+    verify(&source)?;
+    let mut live = conn(&db)?;
+    let safety = create_in(&live, &dir)?;
+    let src = Connection::open_with_flags(&source, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(err)?;
+    {
+        let backup = Backup::new(&src, &mut live).map_err(err)?;
+        backup.run_to_completion(64, Duration::from_millis(5), None).map_err(err)?;
+    }
+    Ok(safety)
+}
+
+/// Respaldo automático al cerrar la ventana principal, si está activado (por defecto sí).
+pub fn auto_backup_on_close(app: &AppHandle) {
+    let Some(db) = app.try_state::<Db>() else { return };
+    let enabled = {
+        let Ok(conn) = conn(&db) else { return };
+        conn.query_row("SELECT value FROM settings WHERE key = 'autoBackupOnClose'", [], |row| row.get::<_, String>(0))
+            .map(|v| v == "1")
+            .unwrap_or(true)
+    };
+    if !enabled {
+        return;
+    }
+    let Ok(dir) = backup_dir(app) else { return };
+    let Ok(conn) = conn(&db) else { return };
+    if create_in(&conn, &dir).is_ok() {
+        let _ = prune(&dir, keep_from_settings(&conn));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn creates_verifies_prunes_and_names() {
+        let dir = std::env::temp_dir().join(format!("cos-backups-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&dir).unwrap();
+        let conn = crate::db::open_memory().unwrap();
+        let first = create_in(&conn, &dir).unwrap();
+        assert!(first.name.starts_with(PREFIX));
+        assert!(is_backup_name(&first.name));
+        assert!(!is_backup_name("../secreto.sqlite3"));
+        std::thread::sleep(Duration::from_millis(20));
+        create_in(&conn, &dir).unwrap();
+        create_in(&conn, &dir).unwrap();
+        assert_eq!(list(&dir).len(), 3);
+        assert_eq!(prune(&dir, 2).unwrap(), 1);
+        assert_eq!(list(&dir).len(), 2);
+        fs::remove_dir_all(&dir).ok();
+    }
+}

@@ -1,0 +1,268 @@
+@import "tailwindcss";
+
+/* Paleta base y de acento (sección 19.1). Cambiar un token actualiza toda la app. */
+@theme {
+  --color-cloud: #f8fafc;
+  --color-mist: #e2e8f0;
+  --color-silver: #cbd5e1;
+  --color-slate-text: #475569;
+  --color-sky-hint: #bfdbfe;
+  --color-tinta: #1e293b;
+  --color-azul: #3b82f6;
+  --color-naranja: #f97316;
+  --color-verde: #10b981;
+  --color-violeta: #8b5cf6;
+  --color-rosa: #f43f5e;
+
+  --font-display: "Unbounded", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-card: 22px;
+  --ease-liquid: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--color-tinta);
+    background: var(--color-cloud);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    overflow: hidden;
+  }
+  input,
+  textarea,
+  select,
+  [contenteditable] {
+    user-select: text;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-azul);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Fondo: degradado suave con dos brillos que flotan despacio (sección 19.4). */
+  .app-bg {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(900px 500px at 100% 0%, rgba(191, 219, 254, 0.75), transparent 60%),
+      radial-gradient(700px 500px at 0% 100%, rgba(203, 213, 225, 0.55), transparent 60%),
+      linear-gradient(180deg, #f8fafc 0%, #eef5ff 100%);
+  }
+  .app-bg .blob {
+    position: absolute;
+    border-radius: 45% 55% 60% 40% / 50% 45% 55% 50%;
+    filter: blur(50px);
+    opacity: 0.55;
+    pointer-events: none;
+    animation: blob-morph 22s ease-in-out infinite alternate;
+  }
+  .app-bg .blob-a {
+    width: 46vw;
+    height: 46vw;
+    right: -10vw;
+    top: -12vw;
+    background: rgba(147, 197, 253, 0.7);
+  }
+  .app-bg .blob-b {
+    width: 40vw;
+    height: 40vw;
+    left: -12vw;
+    bottom: -14vw;
+    background: rgba(196, 181, 253, 0.45);
+    animation-duration: 28s;
+    animation-delay: -6s;
+  }
+  .app-bg .blob-c {
+    width: 26vw;
+    height: 26vw;
+    left: 40vw;
+    top: 30vh;
+    background: rgba(191, 219, 254, 0.5);
+    animation-duration: 34s;
+    animation-delay: -12s;
+  }
+
+  /* Vidrio líquido: translúcido, con brillo interior y un reflejo que se desplaza despacio. */
+  .glass {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.55));
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: var(--radius-card);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+      0 10px 28px -18px rgba(30, 41, 59, 0.22);
+    transition: box-shadow 0.4s var(--ease-liquid), transform 0.4s var(--ease-liquid);
+    overflow: hidden;
+  }
+  .glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+    background-size: 240% 100%;
+    animation: sheen 9s ease-in-out infinite;
+    pointer-events: none;
+    opacity: 0.7;
+  }
+  .glass-hover:hover {
+    transform: translateY(-2px) scale(1.005);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 16px 34px -18px rgba(30, 41, 59, 0.3);
+  }
+
+  .glass-nav {
+    position: relative;
+    background: linear-gradient(120deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.55));
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 9999px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      0 10px 26px -16px rgba(30, 41, 59, 0.3);
+  }
+
+  /* Indicador del módulo activo: una gota celeste que se estira hasta el ícono elegido. */
+  .nav-indicator {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    border-radius: 9999px;
+    background: var(--color-sky-hint);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    transition:
+      left 0.55s var(--ease-liquid),
+      width 0.55s var(--ease-liquid),
+      opacity 0.3s ease;
+  }
+
+  /* Etiquetas de sección: Plus Jakarta Sans SemiBold, mayúsculas y espaciado amplio. */
+  .section-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-slate-text);
+  }
+
+  .field-input {
+    width: 100%;
+    height: 32px;
+    border-radius: 11px;
+    border: 1px solid var(--color-mist);
+    background: rgba(255, 255, 255, 0.85);
+    padding: 0 10px;
+    font-size: 13px;
+    color: var(--color-tinta);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field-input::placeholder {
+    color: var(--color-silver);
+  }
+  .field-input:focus {
+    outline: none;
+    border-color: var(--color-azul);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+  }
+  textarea.field-input {
+    height: auto;
+    min-height: 72px;
+    padding: 8px 10px;
+    resize: vertical;
+  }
+}
+
+@layer utilities {
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-silver) transparent;
+  }
+}
+
+@keyframes sheen {
+  0%,
+  100% {
+    background-position: 120% 0;
+  }
+  50% {
+    background-position: -20% 0;
+  }
+}
+
+@keyframes blob-morph {
+  0% {
+    border-radius: 45% 55% 60% 40% / 50% 45% 55% 50%;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    border-radius: 60% 40% 45% 55% / 45% 60% 40% 55%;
+    transform: translate3d(3vw, 2vh, 0) rotate(12deg);
+  }
+  100% {
+    border-radius: 50% 50% 35% 65% / 60% 40% 60% 40%;
+    transform: translate3d(-2vw, 3vh, 0) rotate(-8deg);
+  }
+}
+
+/* Movimiento reducido si el sistema lo pide. */
+@media (prefers-reduced-motion: reduce) {
+  .app-bg .blob,
+  .glass::before {
+    animation: none;
+  }
+  .glass,
+  .nav-indicator {
+    transition: none;
+  }
+}
+
+/* Pantalla completa: el contenido ocupa todo el monitor sin barra de título. */
+:fullscreen body {
+  background: var(--color-cloud);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media print {
+  body * { visibility: hidden !important; }
+  #print-sheet, #print-sheet * { visibility: visible !important; }
+  #print-sheet { position: absolute; left: 0; top: 0; width: 100%; max-height: none !important; overflow: visible !important; box-shadow: none; }
+  .app-bg, nav { display: none !important; }
+  .print-only { display: block !important; position: absolute; left: 0; top: 0; width: 100%; }
+}
+
+.print-only { display: none; }
