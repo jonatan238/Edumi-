@@ -6,6 +6,7 @@ import { db, errorText, type Row } from "../../lib/db";
 import { bool, toFlag } from "../../lib/format";
 import { useRecordDraft, useTable } from "../../lib/hooks";
 import { countText } from "../../domain/text";
+import { compareWords, type Piece } from "../../domain/comparador";
 import { Button, Card, ComingSoon, Chip, ConfirmDialog, Empty, ErrorNotice, Field, Modal, PageHeader, SaveBadge, Tabs, TextArea, TextInput, Toggle } from "../../ui";
 import type { PageProps } from "../../shell/types";
 
@@ -22,13 +23,14 @@ export default function TraductoradoPage(_props: PageProps) {
         onChange={setTab}
         items={[
           { id: "espacio", label: "Espacio de trabajo" },
-          { id: "comparador", label: "Comparador", disabled: true, title: "Capa 2" },
+          { id: "comparador", label: "Comparador" },
           { id: "glosario", label: "Glosario" },
           { id: "contador", label: "Contador" },
         ]}
       />
       <div className="mt-6">
         {tab === "espacio" && <WorkSpace />}
+        {tab === "comparador" && <Comparator />}
         {tab === "glosario" && <Glossary />}
         {tab === "contador" && <Counter />}
       </div>
@@ -81,7 +83,7 @@ function WorkSpace() {
                 <li key={e.id} className="rounded-xl bg-white/80 px-3 py-2 text-[12px]">
                   <span className="font-semibold">{String(e.term)}</span>
                   <span className="text-slate-text"> → {String(e.equivalent)}</span>
-                  {String(e.notes ?? "") !== "" && <div className="text-[11px] text-slate-text">{String(e.notes)}</div>}
+                  {String(e.notes ?? "") !== "" && <div className="text-[12px] text-slate-text">{String(e.notes)}</div>}
                 </li>
               ))}
             </ul>
@@ -342,5 +344,53 @@ function Counter() {
         ))}
       </div>
     </div>
+  );
+}
+
+/** Comparador: dos traducciones del mismo texto, con las diferencias marcadas palabra por palabra. */
+function Comparator() {
+  const [a, setA] = useState("");
+  const [b, setB] = useState("");
+  const result = useMemo(() => (a.trim() || b.trim() ? compareWords(a, b) : { left: [], right: [] }), [a, b]);
+
+  return (
+    <div className="space-y-4">
+      <Card className="space-y-2 p-4 text-sm text-slate-text">
+        <p>Pegá dos traducciones del mismo texto para ver en qué se diferencian, palabra por palabra.</p>
+        <p>
+          <mark className="rounded bg-rosa/20 px-1 text-tinta">Rosa</mark> = aparece solo en la traducción A ·{" "}
+          <mark className="rounded bg-azul/20 px-1 text-tinta">Azul</mark> = aparece solo en la traducción B.
+        </p>
+      </Card>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card className="space-y-3 p-4">
+          <Field label="Traducción A">
+            <TextArea rows={6} value={a} onChange={(e) => setA(e.target.value)} placeholder="Pegá la primera traducción" />
+          </Field>
+          <div className="min-h-24 rounded-xl bg-white/80 p-3 text-sm leading-relaxed">{result && renderPieces(result.left, "rosa")}</div>
+        </Card>
+        <Card className="space-y-3 p-4">
+          <Field label="Traducción B">
+            <TextArea rows={6} value={b} onChange={(e) => setB(e.target.value)} placeholder="Pegá la segunda traducción" />
+          </Field>
+          <div className="min-h-24 rounded-xl bg-white/80 p-3 text-sm leading-relaxed">{result && renderPieces(result.right, "azul")}</div>
+        </Card>
+      </div>
+      {result === null && (
+        <ErrorNotice message="Los textos son demasiado largos para comparar. El límite es de 1500 palabras por traducción." />
+      )}
+    </div>
+  );
+}
+
+function renderPieces(pieces: Piece[], tone: "rosa" | "azul") {
+  return pieces.map((piece, index) =>
+    piece.mark === "same" ? (
+      <span key={index}>{piece.text} </span>
+    ) : (
+      <mark key={index} className={`rounded px-0.5 text-tinta ${tone === "rosa" ? "bg-rosa/20" : "bg-azul/20"}`}>
+        {piece.text}{" "}
+      </mark>
+    ),
   );
 }

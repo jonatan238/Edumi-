@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Archive, DownloadCloud, RotateCcw, Trash2 } from "lucide-react";
-import { checkForUpdate, installPendingUpdate, type UpdateStatus } from "../../lib/updates";
+import { checkForUpdate, installPendingUpdate, useAppVersion, type UpdateStatus } from "../../lib/updates";
+import { call } from "../../lib/backend";
+import { openResource } from "../../lib/files";
+import { hasSampleData, loadSampleData, removeSampleData } from "../../lib/sample";
 import { backupFolder, createBackup, formatBytes, listBackups, restoreBackup, type BackupInfo } from "../../lib/backups";
 import { db, errorText, type Row } from "../../lib/db";
 import { useSettings } from "../../lib/settings";
@@ -29,6 +32,7 @@ export default function ConfiguracionPage(_props: PageProps) {
   const [error, setError] = useState<string | null>(null);
   const settings = useSettings();
   const v = settings.values;
+  const version = useAppVersion();
 
   return (
     <>
@@ -125,6 +129,8 @@ export default function ConfiguracionPage(_props: PageProps) {
                 </Field>
               </div>
               <BackupCard onError={setError} />
+              <SampleDataCard onError={setError} />
+              <LogCard onError={setError} />
               <Trash onError={setError} />
             </>
           )}
@@ -156,16 +162,14 @@ export default function ConfiguracionPage(_props: PageProps) {
             </>
           )}
 
-          {section === "actualizaciones" && <UpdatesSection onError={setError} />}
+          {section === "actualizaciones" && <UpdatesSection onError={setError} version={version} />}
 
           {section === "acerca" && (
             <div className="space-y-4 text-sm">
               <div className="font-display text-2xl font-semibold">Edumi</div>
-              <p className="text-slate-text">Versión 0.1.2 · Capa 2 en curso</p>
+              <p className="text-slate-text">Versión {version}</p>
               <p className="text-slate-text">
-                Esta versión incluye la base de datos, los 12 módulos con sus registros principales, la sesión de clase con proyector y la trivia.
-                Las funciones de la capa 2 (exportaciones, respaldos, IA, archivos administrados) están marcadas con «capa 2».
-              </p>
+                Incluye la base de datos, los módulos de trabajo, la sesión de clase con proyector, los juegos jugables, la exportación a PDF y DOCX, y los respaldos. Pendiente: la conexión con el asistente de IA y la firma de código de Windows. Atajos: presioná ? para verlos.</p>
             </div>
           )}
         </Card>
@@ -174,7 +178,7 @@ export default function ConfiguracionPage(_props: PageProps) {
   );
 }
 
-function UpdatesSection({ onError }: { onError: (m: string | null) => void }) {
+function UpdatesSection({ onError, version }: { onError: (m: string | null) => void; version: string }) {
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -204,7 +208,7 @@ function UpdatesSection({ onError }: { onError: (m: string | null) => void }) {
   return (
     <div className="space-y-4 rounded-2xl bg-white/70 p-4 text-sm">
       <div className="section-label">Actualizaciones</div>
-      <p className="text-slate-text">La versión instalada es la 0.1.2. Las actualizaciones se publican en GitHub y se verifican con firma antes de instalarse.</p>
+      <p className="text-slate-text">La versión instalada es la {version}. Las actualizaciones se publican en GitHub y se verifican con firma antes de instalarse.</p>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="secondary" onClick={check} disabled={busy}>
           Buscar actualizaciones
@@ -242,7 +246,6 @@ function BackupCard({ onError }: { onError: (m: string | null) => void }) {
   useEffect(() => {
     load();
     // Solo al montar.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const create = async () => {
@@ -284,7 +287,7 @@ function BackupCard({ onError }: { onError: (m: string | null) => void }) {
           <div className="mt-1 text-sm">
             {last ? `Último respaldo: ${new Date(last.modified_ms).toLocaleString("es")} · ${formatBytes(last.bytes)}` : "Todavía no hay respaldos."}
           </div>
-          {folder && <div className="mt-0.5 break-all text-[11px] text-slate-text">Carpeta: {folder}</div>}
+          {folder && <div className="mt-0.5 break-all text-[12px] text-slate-text">Carpeta: {folder}</div>}
         </div>
         <Button variant="primary" icon={<DownloadCloud size={13} />} onClick={create} disabled={busy}>
           Crear respaldo ahora
@@ -423,6 +426,72 @@ function Trash({ onError }: { onError: (m: string | null) => void }) {
         onConfirm={confirmPurge}
         onCancel={() => setPending(null)}
       />
+    </div>
+  );
+}
+
+function SampleDataCard({ onError }: { onError: (m: string | null) => void }) {
+  const [has, setHas] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = () => hasSampleData().then(setHas).catch((e) => onError(errorText(e)));
+  useEffect(() => {
+    void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const run = async (action: () => Promise<unknown>) => {
+    setBusy(true);
+    onError(null);
+    try {
+      await action();
+      await refresh();
+    } catch (e) {
+      onError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3 rounded-2xl bg-white/70 p-4 text-sm">
+      <div className="section-label">Datos de ejemplo</div>
+      <p className="text-slate-text">
+        Sirve para probar Edumi sin cargar todo a mano: un curso con cuatro alumnos, una planificación y un evento de calendario.
+        Todo queda marcado con «(ejemplo)» y se puede quitar cuando quieras; lo quitado va a la papelera.
+      </p>
+      {has ? (
+        <Button variant="secondary" onClick={() => run(removeSampleData)} disabled={busy}>
+          Quitar datos de ejemplo
+        </Button>
+      ) : (
+        <Button variant="secondary" onClick={() => run(loadSampleData)} disabled={busy || has === null}>
+          Cargar datos de ejemplo
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function LogCard({ onError }: { onError: (m: string | null) => void }) {
+  const open = async () => {
+    onError(null);
+    try {
+      const path = await call<string>("log_path");
+      await openResource(path);
+    } catch (e) {
+      onError(errorText(e));
+    }
+  };
+  return (
+    <div className="space-y-3 rounded-2xl bg-white/70 p-4 text-sm">
+      <div className="section-label">Registro de errores</div>
+      <p className="text-slate-text">
+        Guarda los errores de la app para revisarlos si algo falla. Si tenés un problema, abrilo y pasá el contenido a quien te esté ayudando.
+      </p>
+      <Button variant="secondary" onClick={open}>
+        Abrir registro
+      </Button>
     </div>
   );
 }

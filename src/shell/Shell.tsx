@@ -8,7 +8,7 @@ import { useSettings } from "../lib/settings";
 import { purgeExpiredTrash } from "../lib/trash";
 import { errorText } from "../lib/db";
 import { toggleFullscreen } from "../lib/window";
-import { ErrorNotice } from "../ui";
+import { ErrorNotice, Modal } from "../ui";
 import InicioPage from "../modules/inicio/InicioPage";
 import CursosPage from "../modules/cursos/CursosPage";
 import RuletaPage from "../modules/ruleta/RuletaPage";
@@ -41,6 +41,7 @@ export default function Shell() {
   const route = useRoute();
   const settings = useSettings();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const purgedOnce = useRef(false);
 
@@ -58,6 +59,13 @@ export default function Shell() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen(true);
+      }
+      // ? muestra los atajos, salvo cuando se está escribiendo en un campo.
+      const target = e.target as HTMLElement | null;
+      const typing = target?.matches?.("input, textarea, select, [contenteditable=true]") ?? false;
+      if (e.key === "?" && !typing) {
+        e.preventDefault();
+        setHelpOpen(true);
       }
       if (e.key === "F11") {
         e.preventDefault();
@@ -88,7 +96,29 @@ export default function Shell() {
           <Page params={route.params} navigate={route.navigate} page={route.page} />
         </main>
       </div>
+      <Modal open={helpOpen} title="Atajos de teclado" onClose={() => setHelpOpen(false)}>
+        <ul className="space-y-2 text-sm">
+          <Shortcut keys="Ctrl + K" text="Buscar en toda la app" />
+          <Shortcut keys="F11" text="Pantalla completa" />
+          <Shortcut keys="?" text="Mostrar esta ayuda" />
+          <Shortcut keys="Esc" text="Cerrar ventanas y la ruleta en pantalla grande" />
+          <li className="pt-2 text-[12px] font-semibold text-slate-text">En Modo clase</li>
+          <Shortcut keys="← →" text="Pregunta anterior o siguiente" />
+          <Shortcut keys="Espacio" text="Revelar la respuesta" />
+          <Shortcut keys="P" text="Pausar o iniciar el tiempo" />
+          <Shortcut keys="Ctrl + Z" text="Deshacer el último cambio" />
+        </ul>
+      </Modal>
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} onNavigate={route.navigate} />
     </>
+  );
+}
+
+function Shortcut({ keys, text }: { keys: string; text: string }) {
+  return (
+    <li className="flex items-center justify-between gap-4">
+      <span className="text-slate-text">{text}</span>
+      <kbd className="rounded-md bg-white px-2 py-0.5 font-mono text-[12px] shadow-sm">{keys}</kbd>
+    </li>
   );
 }

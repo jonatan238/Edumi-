@@ -14,7 +14,7 @@ function kindFromPath(path: string): string {
   return ext && ext !== path ? ext.toUpperCase() : "";
 }
 
-/** Biblioteca: referencias a archivos externos. Los archivos administrados llegan en la capa 2 (sección 7.1). */
+/** Biblioteca: referencias a archivos externos o copias administradas dentro de Edumi (sección 7.1). */
 export default function BibliotecaPage(_props: PageProps) {
   const resources = useTable("resources");
   const [query, setQuery] = useState("");
@@ -155,7 +155,7 @@ export default function BibliotecaPage(_props: PageProps) {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${KIND_TONE[String(r.kind)] ?? "bg-mist text-tinta"}`}>{String(r.kind || "ARCHIVO")}</span>
+                    <span className={`rounded-lg px-2 py-0.5 text-[12px] font-bold ${KIND_TONE[String(r.kind)] ?? "bg-mist text-tinta"}`}>{String(r.kind || "ARCHIVO")}</span>
                     <Chip tone="mist">Referencia externa</Chip>
                   </div>
                   <div className="min-w-0">

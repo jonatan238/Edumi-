@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { isTauri } from "./backend";
 
 export interface UpdateStatus {
@@ -22,4 +23,19 @@ let pending: Awaited<ReturnType<typeof import("@tauri-apps/plugin-updater").chec
 export async function installPendingUpdate(): Promise<void> {
   if (!pending) throw new Error("Primero buscá actualizaciones.");
   await pending.downloadAndInstall();
+}
+
+/** Versión instalada, leída de la propia app (no de un texto fijo). */
+export async function appVersion(): Promise<string> {
+  if (!isTauri()) return "de navegador";
+  const { getVersion } = await import("@tauri-apps/api/app");
+  return getVersion();
+}
+
+export function useAppVersion(): string {
+  const [version, setVersion] = useState("…");
+  useEffect(() => {
+    appVersion().then(setVersion).catch(() => setVersion("desconocida"));
+  }, []);
+  return version;
 }

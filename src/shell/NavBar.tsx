@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { GraduationCap, Minimize2, Maximize2, Minus, Play, RefreshCw, Search, Sparkles, SlidersHorizontal, SunMoon, X } from "lucide-react";
 import { closeWindow, isFullscreen, minimizeWindow, toggleFullscreen } from "../lib/window";
 import { isTauri } from "../lib/backend";
@@ -13,11 +13,81 @@ interface Props {
   onSearch: () => void;
 }
 
-/** Barra fija de píldora con vidrio líquido (sección 19.3). El módulo activo lleva una gota que se desplaza. */
+interface HoverState {
+  key: string;
+  left: number;
+  width: number;
+  on: boolean;
+}
+
+interface HoverApi {
+  enter: (key: string, el: HTMLElement) => void;
+  leave: () => void;
+}
+
+const HoverContext = createContext<HoverApi | null>(null);
+
+/** Quien está dentro de una burbuja recibe el efecto de gota al pasar el mouse por encima. */
+function useHoverHandlers(key: string) {
+  const api = useContext(HoverContext);
+  return { onMouseEnter: (e: ReactMouseEvent<HTMLElement>) => api?.enter(key, e.currentTarget) };
+}
+
+/**
+ * Burbuja de vidrio de la barra. Cada ícono que contiene recibe una gota que se estira apenas hacia abajo
+ * al pasar el mouse y se desplaza hasta el siguiente ícono.
+ */
+function NavBubble({
+  as = "div",
+  label,
+  title,
+  className = "",
+  drag = false,
+  children,
+}: {
+  as?: "div" | "nav";
+  label?: string;
+  title?: string;
+  className?: string;
+  drag?: boolean;
+  children: ReactNode;
+}) {
+  const [hover, setHover] = useState<HoverState | null>(null);
+  const api = useMemo<HoverApi>(
+    () => ({
+      enter: (key, el) => setHover({ key, left: el.offsetLeft, width: el.offsetWidth, on: true }),
+      leave: () => setHover((h) => (h ? { ...h, on: false } : h)),
+    }),
+    [],
+  );
+  const Tag = as;
+  return (
+    <HoverContext.Provider value={api}>
+      <Tag
+        aria-label={label}
+        title={title}
+        data-tauri-drag-region={drag ? true : undefined}
+        onPointerLeave={api.leave}
+        className={`glass-nav pointer-events-auto relative flex h-12 items-center gap-0.5 px-2 ${className}`}
+      >
+        {children}
+        {hover && (
+          <span className="nav-hover" aria-hidden style={{ left: hover.left, width: hover.width, opacity: hover.on ? 1 : 0 }}>
+            <span key={hover.key} className="nav-hover-drop" />
+          </span>
+        )}
+      </Tag>
+    </HoverContext.Provider>
+  );
+}
+
+/**
+ * Barra superior en cuatro burbujas: Edumi a la izquierda, módulos al centro,
+ * herramientas y ventana a la derecha. El módulo activo lleva una gota que se desplaza.
+ */
 export function NavBar({ page, visible, onNavigate, onSearch }: Props) {
   const modules = NAV_MODULES.filter((m) => visible.includes(m.id));
   const refs = useRef(new Map<PageId, HTMLButtonElement>());
-  const group = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
 
   // Mide el botón activo y reubica la gota cada vez que cambia el módulo o el tamaño.
@@ -29,7 +99,8 @@ export function NavBar({ page, visible, onNavigate, onSearch }: Props) {
     };
     place();
     const ro = new ResizeObserver(place);
-    if (group.current) ro.observe(group.current);
+    const active = refs.current.get(page);
+    if (active) ro.observe(active);
     window.addEventListener("resize", place);
     return () => {
       ro.disconnect();
@@ -38,24 +109,12 @@ export function NavBar({ page, visible, onNavigate, onSearch }: Props) {
   }, [page, modules.length]);
 
   return (
-    <>
-    <nav
-      aria-label="Navegación principal"
-      data-tauri-drag-region
-      className="glass-nav fixed left-3 right-[11.5rem] top-3 z-40 flex h-12 items-center justify-between gap-2 px-2"
-    >
-      <button
-        type="button"
-        onClick={() => onNavigate("inicio")}
-        className="flex min-w-0 items-center gap-2 rounded-full py-0.5 pl-0.5 pr-2 hover:bg-white/60"
-      >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-hint text-azul">
-          <GraduationCap size={16} strokeWidth={2} />
-        </span>
-        <span className="hidden font-display text-[12px] font-semibold xl:inline">Edumi</span>
-      </button>
+    <header className="pointer-events-none fixed inset-x-3 top-3 z-40 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
+      <NavBubble className="pr-3">
+        <BrandButton onClick={() => onNavigate("inicio")} />
+      </NavBubble>
 
-      <div ref={group} className="relative flex min-w-0 items-center gap-0.5 overflow-visible">
+      <NavBubble as="nav" label="Navegación principal" drag className="min-w-0 justify-self-center">
         {pill && <span className="nav-indicator" style={{ left: pill.left, width: pill.width }} aria-hidden />}
         {modules.map((m) => {
           const active = m.id === page;
@@ -75,29 +134,48 @@ export function NavBar({ page, visible, onNavigate, onSearch }: Props) {
             </NavItem>
           );
         })}
-      </div>
+      </NavBubble>
 
-      <div className="flex shrink-0 items-center gap-1 pr-0.5">
-        <IconButton label="Buscar (Ctrl+K)" onClick={onSearch}>
-          <Search size={16} strokeWidth={2} />
-        </IconButton>
-        <IconButton label="Modo clase" tone="bg-naranja text-white shadow-sm" active={page === "modo-clase"} onClick={() => onNavigate("modo-clase")}>
-          <Play size={14} fill="currentColor" strokeWidth={2} />
-        </IconButton>
-        <IconButton label="Asistente IA" tone="bg-violeta text-white shadow-sm" active={page === "asistente"} onClick={() => onNavigate("asistente")}>
-          <Sparkles size={15} strokeWidth={2} />
-        </IconButton>
-        <IconButton label="Cambio de tema: capa 3" disabled>
-          <SunMoon size={15} strokeWidth={2} />
-        </IconButton>
-        <IconButton label="Configuración" active={page === "configuracion"} onClick={() => onNavigate("configuracion")}>
-          <SlidersHorizontal size={15} strokeWidth={2} />
-        </IconButton>
-        <QuickUpdate />
+      <div className="flex items-start gap-2 justify-self-end">
+        <NavBubble>
+          <IconButton label="Buscar (Ctrl+K)" onClick={onSearch}>
+            <Search size={16} strokeWidth={2} />
+          </IconButton>
+          <IconButton label="Modo clase" tone="bg-naranja text-white shadow-sm" active={page === "modo-clase"} onClick={() => onNavigate("modo-clase")}>
+            <Play size={14} fill="currentColor" strokeWidth={2} />
+          </IconButton>
+          <IconButton label="Asistente IA" tone="bg-violeta text-white shadow-sm" active={page === "asistente"} onClick={() => onNavigate("asistente")}>
+            <Sparkles size={15} strokeWidth={2} />
+          </IconButton>
+          <IconButton label="Cambio de tema: capa 3" disabled>
+            <SunMoon size={15} strokeWidth={2} />
+          </IconButton>
+          <IconButton label="Configuración" active={page === "configuracion"} onClick={() => onNavigate("configuracion")}>
+            <SlidersHorizontal size={15} strokeWidth={2} />
+          </IconButton>
+          <QuickUpdate />
+        </NavBubble>
+        <WindowBubble />
       </div>
-    </nav>
-    <WindowBubble />
-    </>
+    </header>
+  );
+}
+
+function BrandButton({ onClick }: { onClick: () => void }) {
+  const hover = useHoverHandlers("Edumi");
+  return (
+    <button
+      type="button"
+      aria-label="Ir al inicio"
+      onClick={onClick}
+      {...hover}
+      className="relative flex items-center gap-2 rounded-full py-0.5 pl-0.5 text-tinta"
+    >
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-hint text-azul">
+        <GraduationCap size={16} strokeWidth={2} />
+      </span>
+      <span className="font-display text-sm font-semibold">Edumi</span>
+    </button>
   );
 }
 
@@ -114,6 +192,7 @@ function NavItem({
   buttonRef: (el: HTMLButtonElement | null) => void;
   children: ReactNode;
 }) {
+  const hover = useHoverHandlers(label);
   return (
     <button
       ref={buttonRef}
@@ -121,16 +200,18 @@ function NavItem({
       aria-label={label}
       aria-current={active ? "page" : undefined}
       onClick={onClick}
+      {...hover}
       className={`group relative flex h-8 shrink-0 items-center gap-1.5 rounded-full transition-colors duration-300 ${
-        active ? "px-3 text-[12px] font-semibold text-tinta" : "w-8 justify-center text-slate-text hover:bg-white/70"
+        active ? "px-3 text-[12px] font-semibold text-tinta" : "w-8 justify-center text-slate-text"
       }`}
     >
-      <span className="relative z-10 flex items-center gap-1.5">
+      {/* Al quedar seleccionado, el ícono y su texto hacen un pequeño rebote. */}
+      <span className={`relative z-10 flex items-center gap-1.5 ${active ? "nav-select" : ""}`}>
         {children}
         {active && <span>{label}</span>}
       </span>
       {!active && (
-        <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-tinta px-2 py-0.5 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100">
+        <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-tinta px-2 py-0.5 text-[12px] text-white opacity-0 transition-opacity group-hover:opacity-100">
           {label}
         </span>
       )}
@@ -142,7 +223,7 @@ function IconButton({
   label,
   onClick,
   children,
-  tone = "text-slate-text hover:bg-white/70",
+  tone = "text-slate-text",
   active = false,
   disabled = false,
 }: {
@@ -153,6 +234,7 @@ function IconButton({
   active?: boolean;
   disabled?: boolean;
 }) {
+  const hover = useHoverHandlers(label);
   return (
     <button
       type="button"
@@ -160,8 +242,9 @@ function IconButton({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={`relative grid h-8 w-8 place-items-center rounded-full transition-all duration-300 hover:-translate-y-px active:scale-95 disabled:opacity-35 ${tone} ${
-        active ? "ring-2 ring-tinta/15 ring-offset-1 ring-offset-white" : ""
+      {...hover}
+      className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full transition-all duration-300 hover:-translate-y-px active:scale-95 disabled:opacity-35 ${tone} ${
+        active ? "nav-select ring-2 ring-tinta/15 ring-offset-1 ring-offset-white" : ""
       }`}
     >
       {children}
@@ -235,7 +318,7 @@ function WindowBubble() {
     action().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   };
   return (
-    <div className="glass-nav fixed right-3 top-3 z-40 flex h-12 items-center gap-0.5 px-2" title={error ?? undefined}>
+    <NavBubble className="shrink-0" title={error ?? undefined}>
       <IconButton label="Minimizar" onClick={() => run(minimizeWindow)}>
         <Minus size={15} strokeWidth={2} />
       </IconButton>
@@ -248,6 +331,6 @@ function WindowBubble() {
       <IconButton label="Cerrar" tone="text-slate-text hover:bg-rosa hover:text-white" onClick={() => run(closeWindow)}>
         <X size={15} strokeWidth={2} />
       </IconButton>
-    </div>
+    </NavBubble>
   );
 }

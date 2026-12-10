@@ -126,13 +126,13 @@ function CourseCard({ course, selected, onSelect }: { course: Row; selected: boo
       onClick={onSelect}
       className={`glass glass-hover flex w-full items-center gap-3 p-3 text-left ${selected ? "ring-2 ring-azul/45" : ""}`}
     >
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-hint text-[11px] font-bold text-azul">{short.slice(0, 3)}</span>
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-hint text-[12px] font-bold text-azul">{short.slice(0, 3)}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[13px] font-semibold">{name}</span>
-        <span className="block truncate text-[11px] text-slate-text">
+        <span className="block truncate text-[12px] text-slate-text">
           {[course.institution, course.shift].filter(Boolean).join(" · ") || "Sin datos de institución"}
         </span>
-        <span className="mt-0.5 block text-[10px] text-slate-text/80">{count} alumnos</span>
+        <span className="mt-0.5 block text-[12px] text-slate-text/80">{count} alumnos</span>
       </span>
     </button>
   );
@@ -386,13 +386,13 @@ function StudentTile({
   const toggle = () => db.update("students", id, { active: toFlag(!active) }).catch((e) => onError(errorText(e)));
   return (
     <li className="glass group flex items-center gap-2 px-2.5 py-1.5">
-      <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${tint}`}>{name.charAt(0).toUpperCase()}</span>
+      <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold ${tint}`}>{name.charAt(0).toUpperCase()}</span>
       <span className={`min-w-0 flex-1 truncate text-[12px] font-medium ${active ? "" : "text-slate-text line-through decoration-silver"}`}>{name}</span>
       <button
         type="button"
         onClick={toggle}
         aria-label={active ? `Excluir a ${name} de la ruleta` : `Incluir a ${name} en la ruleta`}
-        className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${active ? "bg-sky-hint text-tinta" : "bg-mist text-slate-text"}`}
+        className={`rounded-full px-2 py-0.5 text-[12px] font-medium transition-colors ${active ? "bg-sky-hint text-tinta" : "bg-mist text-slate-text"}`}
       >
         {active ? "Activo" : "Excluido"}
       </button>

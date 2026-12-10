@@ -49,7 +49,7 @@ const TONES: Record<Tone, string> = {
 
 export function Chip({ tone = "mist", children, className = "" }: { tone?: Tone; children: ReactNode; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${TONES[tone]} ${className}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-medium ${TONES[tone]} ${className}`}>
       {children}
     </span>
   );
@@ -119,7 +119,7 @@ export function Field({ label, hint, children, className = "" }: { label: string
     <div className={`block ${className}`}>
       <span className="section-label mb-1 block">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[11px] text-slate-text/80">{hint}</span>}
+      {hint && <span className="mt-1 block text-[12px] text-slate-text/80">{hint}</span>}
     </div>
   );
 }
@@ -244,7 +244,7 @@ export function Stat({ value, label, extra }: { value: ReactNode; label: string;
     <div className="glass glass-hover p-3.5">
       <div className="font-display text-2xl font-semibold text-tinta">{value}</div>
       <div className="mt-1 text-[12px] text-slate-text">{label}</div>
-      {extra && <div className="mt-0.5 text-[11px] text-slate-text/80">{extra}</div>}
+      {extra && <div className="mt-0.5 text-[12px] text-slate-text/80">{extra}</div>}
     </div>
   );
 }

@@ -169,7 +169,7 @@ function AlumnosMode({ courseId, courseName, onError }: { courseId: string; cour
             Pantalla grande
           </Button>
         </div>
-        <p className="max-w-xs text-center text-[11px] text-slate-text">
+        <p className="max-w-xs text-center text-[12px] text-slate-text">
           «Pantalla grande» muestra la rueda a todo el ancho para girarla frente a los alumnos. Se cierra con Esc.
         </p>
         <ErrorNotice message={message} />
@@ -199,13 +199,13 @@ function AlumnosMode({ courseId, courseName, onError }: { courseId: string; cour
               const isDrawn = drawnValid.includes(s.id);
               const tone = isDrawn ? "bg-tinta text-white" : s.active ? "bg-sky-hint text-tinta" : "bg-mist text-slate-text line-through";
               return (
-                <span key={s.id} className={`rounded-full px-2 py-0.5 text-[11px] ${tone}`}>
+                <span key={s.id} className={`rounded-full px-2 py-0.5 text-[12px] ${tone}`}>
                   {s.name}
                 </span>
               );
             })}
           </div>
-          <p className="mt-2 text-[11px] text-slate-text">Celeste: disponible · Oscuro: ya salió · Gris: excluido</p>
+          <p className="mt-2 text-[12px] text-slate-text">Celeste: disponible · Oscuro: ya salió · Gris: excluido</p>
         </div>
         <div className="space-y-2">
           <div className="section-label">Opciones</div>
@@ -516,7 +516,7 @@ function SorteosMode({ courseId }: { courseId: string }) {
             Reiniciar
           </Button>
         </div>
-        <p className="text-[11px] text-slate-text">Quedan {available.length} sin salir · Los ganadores no se repiten hasta reiniciar.</p>
+        <p className="text-[12px] text-slate-text">Quedan {available.length} sin salir · Los ganadores no se repiten hasta reiniciar.</p>
       </Card>
       <Card className="space-y-3">
         <div className="flex items-center justify-between text-[12px]">
@@ -568,7 +568,7 @@ function EquiposMode({ courseId, courseName, navigate }: { courseId: string; cou
       <Card className="min-h-[380px]">
         <div className="mb-3 flex items-center justify-between">
           <div className="section-label">Equipos armados · {teams.reduce((n, t) => n + t.members.length, 0)} alumnos</div>
-          {teams.length > 0 && <span className="text-[11px] text-slate-text">Podés mover alumnos entre equipos antes de confirmar</span>}
+          {teams.length > 0 && <span className="text-[12px] text-slate-text">Podés mover alumnos entre equipos antes de confirmar</span>}
         </div>
         {teams.length === 0 ? (
           <Empty>Elegí cómo dividir y tocá «Armar equipos».</Empty>
@@ -591,7 +591,7 @@ function EquiposMode({ courseId, courseName, navigate }: { courseId: string; cou
                         aria-label={`Mover a ${m.name}`}
                         value={ti}
                         onChange={(e) => move(m, Number(e.target.value))}
-                        className="h-6 rounded-md border border-mist bg-white px-1 text-[11px]"
+                        className="h-6 rounded-md border border-mist bg-white px-1 text-[12px]"
                       >
                         {teams.map((other, oi) => (
                           <option key={other.name} value={oi}>
@@ -633,7 +633,7 @@ function EquiposMode({ courseId, courseName, navigate }: { courseId: string; cou
             +
           </Button>
         </div>
-        {perTeamLabel && <p className="text-[11px] text-slate-text">{perTeamLabel}</p>}
+        {perTeamLabel && <p className="text-[12px] text-slate-text">{perTeamLabel}</p>}
         <div className="flex items-center justify-between text-[12px]">
           Incluir alumnos excluidos
           <Toggle checked={includeExcluded} onChange={setIncludeExcluded} label="Incluir alumnos excluidos" />
@@ -688,7 +688,7 @@ function LetrasMode() {
         <Button variant="primary" onClick={draw} disabled={spinning || (kind === "letras" && used.length >= LETTERS.length)}>
           {spinning ? "Girando…" : "Girar"}
         </Button>
-        {kind === "letras" && <p className="text-[11px] text-slate-text">Usadas: {used.length ? used.join(" ") : "ninguna"}</p>}
+        {kind === "letras" && <p className="text-[12px] text-slate-text">Usadas: {used.length ? used.join(" ") : "ninguna"}</p>}
       </Card>
       <Card className="space-y-3">
         <Tabs

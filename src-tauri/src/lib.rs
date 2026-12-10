@@ -2,6 +2,7 @@ mod backups;
 mod commands;
 mod db;
 mod files;
+mod logs;
 mod schema;
 mod session;
 mod window;
@@ -10,6 +11,12 @@ use std::sync::Mutex;
 
 use tauri::{Manager, WindowEvent};
 
+/// Nombre de la cuenta de Windows con la que se abrió la sesión (vacío si no se puede leer).
+#[tauri::command]
+fn windows_user_name() -> String {
+    std::env::var("USERNAME").unwrap_or_default()
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -17,6 +24,9 @@ pub fn run() {
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
+            // Pánicos del backend quedan en registro.log antes de cerrar la app.
+            let log_dir = dir.clone();
+            std::panic::set_hook(Box::new(move |info| logs::append(&log_dir, "PANIC", &info.to_string())));
             let conn = db::open(&dir.join("classroom-os.sqlite3"))?;
             app.manage(db::Db::new(conn));
             app.manage(session::SessionState(Mutex::new(None)));
@@ -52,6 +62,9 @@ pub fn run() {
             files::write_text_file,
             files::import_file,
             files::open_resource,
+            files::write_binary_file,
+            logs::log_write,
+            logs::log_path,
             backups::backup_list,
             backups::backup_folder,
             backups::backup_create,
@@ -67,6 +80,7 @@ pub fn run() {
             window::window_is_fullscreen,
             window::window_set_fullscreen,
             window::window_close,
+            windows_user_name,
         ])
         .run(tauri::generate_context!())
         .expect("No se pudo iniciar Edumi");

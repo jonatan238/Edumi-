@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { pickTextFile, saveTextFile } from "../../lib/files";
+import { saveDocx, sheetDocument } from "../../lib/docx";
 import { buildExport, parseExport, parseItemsCsv, type ValidItem } from "../../domain/exchange";
 import { ACTIVITY_LABELS, buildSheet, type ActivityKind } from "../../domain/compositor";
 import { FileText, Plus, Trash2 } from "lucide-react";
@@ -277,7 +278,7 @@ export default function MaterialPage() {
             {sheet && sheet.exercises.length > 0 ? (
               <div id="print-sheet" className="max-h-72 overflow-y-auto rounded-xl bg-white p-4 text-[12px] leading-relaxed text-tinta scroll-thin">
                 <div className="font-display text-base font-semibold">{sheet.title}</div>
-                {courseName && <div className="text-[11px] text-slate-text">{courseName}</div>}
+                {courseName && <div className="text-[12px] text-slate-text">{courseName}</div>}
                 <p className="my-2 italic text-slate-text">{sheet.instructions}</p>
                 <ol className="space-y-2">
                   {sheet.exercises.map((e, i) => (
@@ -288,9 +289,14 @@ export default function MaterialPage() {
             ) : (
               <p className="text-[12px] text-slate-text">No hay ítems de este tipo en la colección. Cambiá el tipo o agregá ítems.</p>
             )}
-            <Button variant="primary" className="w-full" disabled={!sheet || sheet.exercises.length === 0} onClick={() => window.print()}>
-              Imprimir / guardar PDF
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="primary" disabled={!sheet || sheet.exercises.length === 0} onClick={() => window.print()}>
+                Imprimir / PDF
+              </Button>
+              <Button variant="secondary" disabled={!sheet || sheet.exercises.length === 0} onClick={() => sheet && void saveDocx(sheet.title || "hoja-de-ejercicios", sheetDocument(sheet)).catch((e) => setError(errorText(e)))}>
+                Exportar DOCX
+              </Button>
+            </div>
           </Card>
           {item ? (
             <ItemEditor

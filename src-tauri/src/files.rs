@@ -97,3 +97,9 @@ pub fn open_resource(path: String) -> Result<(), String> {
         .map(|_| ())
         .map_err(|e| format!("No se pudo abrir el archivo: {e}"))
 }
+
+/// Guarda bytes en una ruta elegida por el usuario (por ejemplo, un DOCX).
+#[tauri::command]
+pub fn write_binary_file(path: String, bytes: Vec<u8>) -> Result<(), String> {
+    fs::write(&path, bytes).map_err(|e| format!("No se pudo guardar el archivo: {e}"))
+}

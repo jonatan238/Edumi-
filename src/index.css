@@ -9,6 +9,7 @@
   --color-sky-hint: #bfdbfe;
   --color-tinta: #1e293b;
   --color-azul: #3b82f6;
+  --color-celeste: #38bdf8;
   --color-naranja: #f97316;
   --color-verde: #10b981;
   --color-violeta: #8b5cf6;
@@ -29,8 +30,8 @@
   body {
     margin: 0;
     font-family: var(--font-sans);
-    font-size: 13px;
-    line-height: 1.4;
+    font-size: 14px;
+    line-height: 1.45;
     color: var(--color-tinta);
     background: var(--color-cloud);
     -webkit-font-smoothing: antialiased;
@@ -137,6 +138,7 @@
 
   .glass-nav {
     position: relative;
+    isolation: isolate;
     background: linear-gradient(120deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.55));
     backdrop-filter: blur(22px) saturate(170%);
     -webkit-backdrop-filter: blur(22px) saturate(170%);
@@ -154,6 +156,7 @@
     bottom: 4px;
     left: 0;
     border-radius: 9999px;
+    z-index: -2;
     background: var(--color-sky-hint);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
     transition:
@@ -162,9 +165,61 @@
       opacity 0.3s ease;
   }
 
+  /* Gota de hover: se desliza al ícono bajo el mouse y se estira apenas hacia abajo al llegar. */
+  .nav-hover {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    z-index: -1;
+    border-radius: 9999px;
+    pointer-events: none;
+    transition:
+      left 0.45s var(--ease-liquid),
+      width 0.45s var(--ease-liquid),
+      opacity 0.25s ease;
+  }
+  .nav-hover-drop {
+    display: block;
+    height: 100%;
+    border-radius: 9999px;
+    background: rgba(56, 189, 248, 0.2);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      0 6px 12px -8px rgba(14, 116, 144, 0.45);
+    transform-origin: 50% 0;
+    animation: nav-drip 0.55s var(--ease-liquid) both;
+  }
+  @keyframes nav-drip {
+    0% {
+      transform: scale(0.82, 0.6);
+    }
+    55% {
+      transform: scale(1.03, 1.2);
+    }
+    100% {
+      transform: scale(1, 1.1);
+    }
+  }
+
+  /* Selección: el ícono elegido hace un rebote corto al quedar activo. */
+  .nav-select {
+    animation: nav-select 0.6s var(--ease-liquid);
+  }
+  @keyframes nav-select {
+    0% {
+      transform: scale(0.72);
+    }
+    60% {
+      transform: scale(1.1);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
   /* Etiquetas de sección: Plus Jakarta Sans SemiBold, mayúsculas y espaciado amplio. */
   .section-label {
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -254,8 +309,13 @@ button:not(:disabled),
   }
   .glass,
   button:not(:disabled),
-  .nav-indicator {
+  .nav-indicator,
+  .nav-hover {
     transition: none;
+  }
+  .nav-hover-drop,
+  .nav-select {
+    animation: none;
   }
 }
 

@@ -1,8 +1,10 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, ClipboardList, Dices, Gamepad2, GraduationCap, Play, Timer } from "lucide-react";
 import { useTable } from "../../lib/hooks";
+import { windowsUserName } from "../../lib/profile";
 import { greeting, longDate, shortDate, shortDateTime } from "../../lib/format";
 import { Button, Card, Chip, Empty, Stat } from "../../ui";
+import { PrimerosPasos } from "./PrimerosPasos";
 import type { PageProps } from "../../shell/types";
 import type { Row } from "../../lib/db";
 
@@ -10,6 +12,10 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /** Inicio: resumen de los demás módulos, sin registros propios (sección 5.1). */
 export default function InicioPage({ navigate }: PageProps) {
+  const [userName, setUserName] = useState<string | null>(null);
+  useEffect(() => {
+    void windowsUserName().then(setUserName);
+  }, []);
   const events = useTable("calendar_events");
   const tasks = useTable("tasks");
   const evaluations = useTable("evaluations");
@@ -68,7 +74,7 @@ export default function InicioPage({ navigate }: PageProps) {
     <>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl font-semibold text-tinta">{greeting(now)}, profe</h1>
+          <h1 className="font-display text-4xl font-semibold text-tinta">{greeting(now)}, {userName ?? "profe"}</h1>
           <p className="mt-2 text-sm text-slate-text">
             {longDate(now)}
             {upcomingClasses[0] && <> · Próxima clase: {shortDateTime(String(upcomingClasses[0].starts_at))}</>}
@@ -78,6 +84,8 @@ export default function InicioPage({ navigate }: PageProps) {
           Abrir modo clase
         </Button>
       </div>
+
+      <PrimerosPasos navigate={navigate} />
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <Stat value={classesThisWeek} label="Clases esta semana" />

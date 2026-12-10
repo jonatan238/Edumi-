@@ -2,7 +2,7 @@
 
 Aplicación de escritorio para docentes (Windows), hecha con Tauri 2, Rust, SQLite, React y Tailwind. Diseño según `classroom.pdf` (Documento maestro v0.2).
 
-Estado: **capa 1 (v0.1) completa**, **capa 2 (v0.9) en curso** y **capa 3 (v1.0) sin empezar**. Ver «Pendiente» abajo.
+Estado: **versión 0.1.2**. Las capas 1 y 2 están hechas, salvo la conexión con el asistente de IA y la firma de código de Windows, que quedan para más adelante. Ver «Pendiente».
 
 ## Requisitos
 
@@ -21,8 +21,10 @@ npm test           # pruebas unitarias de dominio (Vitest)
 npm run build      # build de producción de la interfaz
 npm run tauri build # instaladores de Windows (MSI y NSIS) en src-tauri\target\release\bundle
 cd src-tauri
-cargo test         # pruebas del backend (esquema, CRUD, validación, sesión, archivos y respaldos)
+cargo test         # pruebas del backend (esquema, CRUD, validación, sesión, archivos, respaldos y registro)
 ```
+
+Para compilar un instalador firmado para el actualizador hace falta la clave privada en `TAURI_SIGNING_PRIVATE_KEY` (ver «Publicar una versión»).
 
 ## Dónde se guardan los datos
 
@@ -30,32 +32,41 @@ En la carpeta de datos de la app:
 
 - `classroom-os.sqlite3`: la base. Las migraciones se aplican al abrir la app; cada una corre en una transacción.
 - `respaldos\`: copias de la base (`classroom-os-AAAAMMDD-HHMMSSmmm.sqlite3`). Se verifican con `PRAGMA integrity_check` al crearlas.
-- `biblioteca\`: copias de los archivos importados con «Importar archivo» (modalidad administrado).
+- `biblioteca\`: copias de los archivos importados con «Importar archivo» (modalidad administrada).
+- `registro.log`: errores de la app y pánicos del backend. Si pasa de 1 MB, se guarda como `registro.anterior.log`. Se abre desde Configuración > Datos y papelera > Registro de errores.
 
 ## Qué hace hoy
 
-- **Inicio**: resumen, accesos rápidos y tareas pendientes.
-- **Cursos**: lista, archivados, alumnos activos o excluidos, importación CSV de alumnos (columna `nombre`).
-- **Ruleta**: cinco pestañas: Alumnos (no repetir y excluir), Preguntas (desde ítems tipo pregunta), Sorteos (ganadores sin repetir), Equipos (por cantidad o por alumnos, con mover alumnos y «Usar en el marcador») y Letras y números.
-- **Juegos**: diez tipos con color propio. Se pueden jugar en Modo clase: trivia, verdadero o falso, completar espacios y detectar errores. Ordenar oraciones, memory, ahorcado, taboo, jeopardy y escape room se guardan pero todavía no tienen motor de juego.
-- **Material didáctico**: colecciones, ítems por tipo, importación CSV de ítems (con validación fila por fila antes de guardar), exportación e importación de colecciones en JSON con `formatVersion`, y compositor de hojas (completar, verdadero o falso, preguntas) con impresión o PDF.
-- **Planificador**: semana, planes de clase con constructor de actividades y control de tiempo. «Exportar PDF» usa la impresión del sistema (Guardar como PDF).
-- **Traductorado**: espacio de trabajo con detección de términos del glosario en el texto, glosario con importación y exportación CSV, y contador de texto. Las acciones de IA siguen pendientes.
+- **Inicio**: resumen, accesos rápidos, tareas pendientes y una guía de primeros pasos que se marca sola a medida que cargás cosas.
+- **Cursos**: cursos, archivados, alumnos activos o excluidos, e importación CSV de alumnos (columna `nombre`).
+- **Ruleta**: cinco pestañas. Alumnos (no repetir, excluir y «Pantalla grande» para proyectarla), Preguntas (desde ítems tipo pregunta), Sorteos (ganadores sin repetir), Equipos (por cantidad o por alumnos, con mover alumnos y «Usar en el marcador») y Letras y números.
+- **Juegos**: nueve tipos jugables en Modo clase: trivia, verdadero o falso, completar espacios, ordenar oraciones, detectar errores, memory, ahorcado, taboo y jeopardy. Cada juego tiene sus preguntas dentro del editor.
+- **Material didáctico**: colecciones, ítems por tipo, importación CSV de ítems (con validación fila por fila), exportación e importación de colecciones en JSON, y compositor de hojas (completar, verdadero o falso, preguntas) con impresión, PDF o Word (DOCX).
+- **Planificador**: calendario del mes completo, planificaciones de clase con constructor de actividades y control de tiempo, plantillas («Guardar como plantilla» y «Plantillas») y exportación a PDF (impresión del sistema) o DOCX.
+- **Traductorado**: espacio de trabajo con detección de términos del glosario, glosario con importación y exportación CSV, contador de texto, y **comparador** de dos traducciones que marca en rosa y azul las palabras que solo aparecen en una.
 - **Biblioteca**: referencias a archivos externos o copias administradas, filtro por modalidad, «Abrir archivo» y «Volver a vincular» cuando la ruta cambió.
 - **Académica**: calendario mensual, tareas, exámenes y materias.
-- **Modo clase**: sesión con cronómetro, puntajes por equipo, deshacer y proyector en otro monitor. El proyector nunca recibe la respuesta correcta hasta que la docente la revela.
-- **Configuración**: preferencias, módulos visibles, papelera, proyector, respaldos (crear, verificar, restaurar con copia previa, cantidad a conservar y respaldo automático al cerrar).
-- **Interfaz**: diseño compacto con efecto de vidrio líquido en tarjetas y barra de navegación; respeta «reducir movimiento» del sistema. Pantalla completa con F11 o con el botón de la barra.
-- Búsqueda global con `Ctrl+K`.
+- **Modo clase**: sesión con cronómetro (con límite o sin límite, que cuenta hacia arriba), puntajes por equipo, deshacer y proyector en otro monitor. El proyector nunca recibe la respuesta correcta hasta que la docente la revela.
+- **Configuración**: preferencias, módulos visibles, papelera, proyector, respaldos (crear, verificar, restaurar con copia previa, cantidad a conservar y respaldo automático al cerrar), datos de ejemplo para probar sin cargar todo, registro de errores, actualizaciones y versión instalada.
+- **Interfaz**: diseño a todo el ancho con efecto de vidrio líquido en tarjetas y barra de navegación; los botones y tarjetas crecen un poco al pasar el mouse; respeta «reducir movimiento» del sistema.
+- **Ventana**: se abre en pantalla completa. La barra tiene la burbuja de minimizar, pantalla completa y cerrar, y un botón rápido de actualizar.
+- **Atajos**: `Ctrl+K` buscar en toda la app, `F11` pantalla completa, `?` ver todos los atajos, `Esc` cerrar ventanas. En Modo clase: `←` `→` navegar, `Espacio` revelar, `P` pausar el tiempo, `Ctrl+Z` deshacer.
 
 ## Pendiente
 
-- Juegos de la capa 2 restantes: ordenar oraciones, memory, ahorcado, taboo, jeopardy y escape room.
-- Asistente IA: conexión a un proveedor y clave en el Administrador de credenciales de Windows. Hoy la pantalla existe pero no se conecta.
-- Exportación DOCX (planificador y material).
-- Comparador de traducciones (Traductorado).
-- Ajuste fino de cada pantalla contra las capturas del documento (se hizo una pasada general de tamaños, colores y disposición, sin comparación píxel a píxel).
-- Capa 3: atajos de teclado completos, registro técnico de errores, revisión de rendimiento contra los objetivos del §11.2, firma de código y actualizador. La firma y el actualizador necesitan decisiones y claves de la docente.
+- **Asistente IA**: conexión a un proveedor y clave en el Administrador de credenciales de Windows. Hoy la pantalla existe pero no se conecta. Las acciones de IA del Traductorado quedan igual.
+- **Firma de código de Windows**: los instaladores no tienen certificado, así que Windows muestra una advertencia de editor desconocido. El actualizador sí va firmado.
+- **Ajuste fino contra las capturas del documento**: se hizo una pasada general de tamaños, colores y disposición, sin comparación píxel a píxel.
+- **Pruebas manuales de la app instalada**: ver `docs/PRUEBAS_MANUALES.md`.
+
+## Publicar una versión
+
+1. Subir `version` en `package.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`.
+2. Compilar con la clave del actualizador (`TAURI_SIGNING_PRIVATE_KEY` apuntando a `%USERPROFILE%\.tauri\edumi-updater.key`, y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` vacía).
+3. Generar `latest.json` con `version`, `notes`, `pub_date` y `platforms.windows-x86_64.{signature,url}`, con la firma del `.sig` del instalador NSIS.
+4. Crear el release en GitHub con el instalador, el MSI y `latest.json`.
+
+La clave privada no va al repositorio. Guardá una copia fuera de la PC.
 
 ## Decisiones tomadas por defecto (sección 21 del documento)
 

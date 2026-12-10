@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { planDocument, saveDocx } from "../../lib/docx";
 import { db, errorText, type Row } from "../../lib/db";
 import { fromLocalInput, parseJson, toLocalInput } from "../../lib/format";
 import { useRecordDraft, useTable } from "../../lib/hooks";
 import { EVENT_CATEGORIES, EventDialog } from "../shared/EventDialog";
-import { Button, Card, ComingSoon, Empty, ErrorNotice, Field, PageHeader, SaveBadge, Select, TextArea, TextInput } from "../../ui";
+import { Button, Card, Empty, ErrorNotice, Field, Modal, PageHeader, SaveBadge, Select, TextArea, TextInput } from "../../ui";
 import type { PageProps } from "../../shell/types";
 
 interface Activity {
@@ -27,6 +28,8 @@ const DAY_NAMES = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 /** Planificador: semana de clases y eventos, y planificaciones con su constructor (sección 5.2). */
 export default function PlanificadorPage({ params }: PageProps) {
   const events = useTable("calendar_events");
+  const templates = useTable("lesson_templates");
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const plans = useTable("lesson_plans");
   const courses = useTable("courses");
   const units = useTable("units");
@@ -67,6 +70,17 @@ export default function PlanificadorPage({ params }: PageProps) {
 
   const plan = plans.rows.find((p) => p.id === planId) ?? plans.rows[0];
 
+  const useTemplate = async (t: Row) => {
+    try {
+      const structure = parseJson<Record<string, unknown>>(t.structure, {});
+      const row = await db.create("lesson_plans", { ...structure, name: String(t.name) });
+      setPlanId(row.id);
+      setTemplatesOpen(false);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
   const createPlan = async () => {
     try {
       const row = await db.create("lesson_plans", { name: "Nueva planificación", duration_min: 40, activities: "[]" });
@@ -81,7 +95,7 @@ export default function PlanificadorPage({ params }: PageProps) {
     <>
       <PageHeader title="Planificador" subtitle="Tocá un día para agregar un evento, o un evento para editarlo" actions={
         <>
-          <Button variant="secondary" disabled title="Disponible en la capa 2">
+          <Button variant="secondary" onClick={() => setTemplatesOpen(true)}>
             Plantillas
           </Button>
           <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditing({ open: true, event: null })}>
@@ -138,12 +152,12 @@ export default function PlanificadorPage({ params }: PageProps) {
                         type="button"
                         onClick={() => setEditing({ open: true, event: e })}
                         title={`${time(e)} · ${String(e.title)}`}
-                        className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] transition hover:brightness-95 ${CATEGORY_TONE[String(e.category)] ?? ""}`}
+                        className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[12px] transition hover:brightness-95 ${CATEGORY_TONE[String(e.category)] ?? ""}`}
                       >
                         {time(e)} {String(e.title)}
                       </button>
                     ))}
-                    {list.length > 3 && <span className="block px-1 text-[10px] text-slate-text">+{list.length - 3} más</span>}
+                    {list.length > 3 && <span className="block px-1 text-[12px] text-slate-text">+{list.length - 3} más</span>}
                   </div>
                 </div>
               );
@@ -164,7 +178,7 @@ export default function PlanificadorPage({ params }: PageProps) {
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <span className="section-label">Planificaciones</span>
-                <p className="mt-0.5 text-[11px] text-slate-text">Cada una es el plan de una clase: objetivos, contenidos y actividades con sus tiempos.</p>
+                <p className="mt-0.5 text-[12px] text-slate-text">Cada una es el plan de una clase: objetivos, contenidos y actividades con sus tiempos.</p>
               </div>
               <Button variant="soft" className="h-8" icon={<Plus size={14} />} onClick={createPlan}>
                 Nueva planificación
@@ -194,6 +208,27 @@ export default function PlanificadorPage({ params }: PageProps) {
         </div>
       </div>
 
+      <Modal open={templatesOpen} title="Plantillas de clase" onClose={() => setTemplatesOpen(false)}>
+        <p className="mb-3 text-[12px] text-slate-text">
+          Una plantilla guarda la estructura de una clase para reutilizarla. «Usar» crea una planificación nueva a partir de ella.
+        </p>
+        {templates.rows.length === 0 ? (
+          <Empty>Todavía no hay plantillas. Abrí una planificación y tocá «Guardar como plantilla».</Empty>
+        ) : (
+          <ul className="space-y-2">
+            {templates.rows.map((t) => (
+              <li key={t.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white/70 px-3 py-2">
+                <span className="min-w-0 truncate text-sm font-semibold">{String(t.name)}</span>
+                <div className="flex shrink-0 gap-2">
+                  <Button variant="soft" className="h-7" onClick={() => void useTemplate(t)}>Usar</Button>
+                  <Button variant="ghost" className="h-7" onClick={() => void db.trash("lesson_templates", String(t.id)).catch((e) => setError(errorText(e)))}>Quitar</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ErrorNotice message={error} />
+      </Modal>
       <EventDialog
         open={editing.open}
         event={editing.event}
@@ -207,12 +242,55 @@ export default function PlanificadorPage({ params }: PageProps) {
 
 function PlanEditor({ plan, courses, units }: { plan: Row; courses: Row[]; units: Row[] }) {
   const { draft, set, status, error } = useRecordDraft("lesson_plans", plan);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const d = draft ?? plan;
   const activities = parseJson<Activity[]>(d.activities, []);
   const total = activities.reduce((sum, a) => sum + (Number(a.minutes) || 0), 0);
   const duration = Number(d.duration_min) || 0;
   const over = duration > 0 && total > duration;
   const courseUnits = units.filter((u) => u.course_id === d.course_id);
+
+  const exportDocx = async () => {
+    setNotice(null);
+    try {
+      const path = await saveDocx(String(d.name || "plan-de-clase"), planDocument({
+        name: String(d.name ?? ""),
+        starts: String(d.starts_at ?? ""),
+        duration: Number(d.duration_min ?? 0),
+        objectives: String(d.objectives ?? ""),
+        contents: String(d.contents ?? ""),
+        activities,
+        closing: String(d.closing ?? ""),
+        resources: String(d.resources ?? ""),
+        observations: String(d.observations ?? ""),
+      }));
+      if (path) setNotice({ ok: true, text: "Word guardado." });
+    } catch (e) {
+      setNotice({ ok: false, text: errorText(e) });
+    }
+  };
+
+  const saveTemplate = async () => {
+    setNotice(null);
+    try {
+      const structure = {
+        level: d.level ?? "",
+        objectives: d.objectives ?? "",
+        contents: d.contents ?? "",
+        duration_min: d.duration_min ?? 40,
+        activities: d.activities ?? "[]",
+        opening: d.opening ?? "",
+        development: d.development ?? "",
+        closing: d.closing ?? "",
+        resources: d.resources ?? "",
+        observations: d.observations ?? "",
+      };
+      await db.create("lesson_templates", { name: String(d.name ?? "Plantilla"), structure: JSON.stringify(structure) });
+      setNotice({ ok: true, text: "Plantilla guardada." });
+    } catch (e) {
+      setNotice({ ok: false, text: errorText(e) });
+    }
+  };
 
   const [phase, setPhase] = useState<Activity["phase"]>("Inicio");
   const [title, setTitle] = useState("");
@@ -327,11 +405,14 @@ function PlanEditor({ plan, courses, units }: { plan: Row; courses: Row[]; units
           <Button variant="secondary" onClick={() => window.print()}>
             Exportar PDF
           </Button>
-          <Button variant="secondary" disabled title="DOCX llega en la capa 2 (pendiente)">
+          <Button variant="secondary" onClick={() => void exportDocx()}>
             Exportar DOCX
           </Button>
+          <Button variant="ghost" onClick={() => void saveTemplate()}>
+            Guardar como plantilla
+          </Button>
         </div>
-        <ComingSoon text="DOCX: pendiente" />
+        {notice && <span className={`text-[12px] ${notice.ok ? "text-verde" : "text-rosa"}`}>{notice.text}</span>}
       </div>
       <ErrorNotice message={error} />
       <PrintablePlan name={String(d.name ?? "")} starts={String(d.starts_at ?? "")} duration={Number(d.duration_min ?? 0)} objectives={String(d.objectives ?? "")} contents={String(d.contents ?? "")} activities={activities} closing={String(d.closing ?? "")} resources={String(d.resources ?? "")} />
@@ -345,7 +426,7 @@ function PrintablePlan(props: { name: string; starts: string; duration: number; 
   return (
     <div id="print-sheet" className="print-only">
       <div className="font-display text-xl font-semibold">{props.name || "Plan de clase"}</div>
-      <div className="text-[11px]">
+      <div className="text-[12px]">
         {props.starts ? new Date(props.starts).toLocaleString("es") : ""}
         {props.duration ? ` · ${props.duration} min` : ""}
       </div>

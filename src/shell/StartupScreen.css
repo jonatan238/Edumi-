@@ -1,0 +1,104 @@
+/*
+ * From Uiverse.io by aaronross1 - https://uiverse.io/aaronross1/wicked-rat-49
+ * MIT License, Copyright (c) mobinkakei, mobinkakei (Mobeen), aaronross1
+ *
+ * Adaptado a la paleta de Edumi y con nombres propios (prefijo edumi-loader)
+ * para no chocar con otros estilos. Animación y comportamiento sin cambios.
+ */
+
+.edumi-loader {
+  width: 60px;
+  height: 30px;
+  position: relative;
+  z-index: 4;
+}
+
+.edumi-loader-dot {
+  width: 8px;
+  height: 8px;
+  position: absolute;
+  border-radius: 50%;
+  left: 15%;
+  background-color: var(--color-celeste);
+  transform-origin: 50%;
+  animation: edumi-loader-bounce 0.5s alternate infinite ease;
+}
+
+.edumi-loader-dot--2 {
+  left: 45%;
+  animation-delay: 0.2s;
+}
+
+.edumi-loader-dot--3 {
+  left: auto;
+  right: 15%;
+  animation-delay: 0.3s;
+}
+
+@keyframes edumi-loader-bounce {
+  0% {
+    top: 20px;
+    height: 5px;
+    border-radius: 50px 50px 25px 25px;
+    transform: scaleX(1.7);
+  }
+
+  40% {
+    height: 8px;
+    border-radius: 50%;
+    transform: scaleX(1);
+  }
+
+  100% {
+    top: 0%;
+  }
+}
+
+.edumi-loader-shadow {
+  width: 5px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: rgba(30, 41, 59, 0.2);
+  position: absolute;
+  top: 30px;
+  transform-origin: 50%;
+  z-index: 3;
+  left: 15%;
+  filter: blur(1px);
+  animation: edumi-loader-shadow 0.5s alternate infinite ease;
+}
+
+.edumi-loader-shadow--2 {
+  left: 45%;
+  animation-delay: 0.2s;
+}
+
+.edumi-loader-shadow--3 {
+  left: auto;
+  right: 15%;
+  animation-delay: 0.3s;
+}
+
+@keyframes edumi-loader-shadow {
+  0% {
+    transform: scaleX(1.5);
+  }
+
+  40% {
+    transform: scaleX(1);
+    opacity: 0.7;
+  }
+
+  100% {
+    transform: scaleX(0.2);
+    opacity: 0.4;
+  }
+}
+
+/* Con «reducir movimiento» activado, la animación va más lenta en vez de parar. */
+@media (prefers-reduced-motion: reduce) {
+  .edumi-loader-dot,
+  .edumi-loader-shadow {
+    animation-duration: 1.6s;
+  }
+}
