@@ -36,7 +36,7 @@ function Frame({ title, children, actions }: { title: string; children: React.Re
   const theme = useGameTheme();
   return (
     <section
-      className="game-surface flex min-h-[520px] flex-col gap-4 rounded-[22px] border border-white/90 p-6 shadow-[0_18px_40px_-28px_rgba(30,41,59,0.35)]"
+      className="game-surface flex min-h-[520px] w-full min-w-0 flex-col gap-4 rounded-[22px] border border-white/90 p-6 shadow-[0_18px_40px_-28px_rgba(30,41,59,0.35)]"
       style={{ background: `linear-gradient(150deg, ${theme.pastel}, #ffffff 90%)` }}
     >
       <span className="game-blob" style={{ background: theme.blob1, top: "-12%", left: "-8%" }} aria-hidden />
@@ -103,27 +103,28 @@ function MemoryGame({ members, title }: { members: Member[]; title: string }) {
         <Chip tone="blue">Jugadas {moves}</Chip>
         <Chip tone="mist">Pares {matched.length} de {Math.min(pairs.length, 8)}</Chip>
       </div>
-      <div className="grid flex-1 grid-cols-4 content-center gap-3">
+      <div className="grid flex-1 grid-cols-4 content-center gap-4">
         {cards.map((c, i) => {
           const isOpen = flipped.includes(i) || matched.includes(c.pair);
           const isMatched = matched.includes(c.pair);
           return (
-            <button
+            <div
               key={i}
-              type="button"
-              disabled={isOpen || flipped.length === 2}
-              onClick={() => setFlipped((f) => [...f, i])}
-              aria-label={isOpen ? c.text : "Carta boca abajo"}
-              className="flip-card"
+              className="mem-cell"
               style={{ "--flip-solid": theme.solid, "--flip-pastel": theme.pastel, "--flip-ink": theme.ink } as CSSProperties}
             >
-              <span className={`flip-card-inner ${isOpen ? "is-open" : ""}`}>
-                <span className="flip-face flip-front">
-                  <span>?</span>
-                </span>
-                <span className={`flip-face flip-back ${isMatched ? "is-matched" : ""}`}>{c.text}</span>
-              </span>
-            </button>
+              <div className={`mem-card ${isOpen ? "is-open" : ""}`}>
+                <div className="mem-face mem-back" />
+                <div className={`mem-face mem-front ${isMatched ? "is-matched" : ""}`}>{c.text}</div>
+              </div>
+              <button
+                type="button"
+                className="mem-hit"
+                disabled={isOpen || flipped.length === 2}
+                onClick={() => setFlipped((f) => [...f, i])}
+                aria-label={isOpen ? c.text : "Carta boca abajo"}
+              />
+            </div>
           );
         })}
       </div>
@@ -138,6 +139,7 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const MAX_LIVES = 6;
 
 function HangmanGame({ members, title }: { members: Member[]; title: string }) {
+  const theme = useGameTheme();
   const words = useMemo(
     () => members.map((m) => ({ word: str(m.data.texto).toUpperCase(), hint: str(m.data.pista) })).filter((w) => /^[A-Z]+$/.test(w.word)),
     [members],
@@ -181,30 +183,40 @@ function HangmanGame({ members, title }: { members: Member[]; title: string }) {
         <Chip tone="rose">Vidas {lives}</Chip>
         <Chip tone="mist">Pista: {current.hint || "sin pista"}</Chip>
       </div>
-      <div className="flex flex-1 flex-col items-center justify-center gap-6">
-        <HangmanFigure wrong={wrong.length} lost={lost} />
-        <div className="flex flex-wrap justify-center gap-2 font-display text-4xl font-semibold tracking-widest">
-          {current.word.split("").map((l, i) => (
-            <span key={i} className="w-9 border-b-2 border-tinta/40 text-center">
-              {guessed.includes(l) || lost ? l : ""}
-            </span>
-          ))}
+      <div className="grid flex-1 items-center gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="flex items-center justify-center rounded-[26px] bg-white/60 p-4 shadow-[0_14px_30px_-22px_rgba(30,41,59,0.45)]">
+          <HangmanFigure wrong={wrong.length} lost={lost} />
         </div>
-        <div className="text-sm text-slate-text">Letras erradas: {wrong.join(" ") || "ninguna"}</div>
-        {won && <p className="font-display text-lg font-semibold text-verde">¡Muy bien!</p>}
-        {lost && <p className="font-display text-lg font-semibold text-rosa">Era {current.word}</p>}
-        <div className="grid max-w-2xl grid-cols-9 gap-2">
-          {LETTERS.map((l) => (
-            <button
-              key={l}
-              type="button"
-              disabled={guessed.includes(l) || won || lost}
-              onClick={() => guess(l)}
-              className="h-10 rounded-xl bg-white/80 text-sm font-semibold hover:bg-white disabled:opacity-35"
-            >
-              {l}
-            </button>
-          ))}
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex flex-wrap justify-center gap-1.5 lg:justify-start" style={{ color: theme.ink }}>
+            {current.word.split("").map((l, i) => (
+              <span key={i} className="hang-slot">
+                {guessed.includes(l) || lost ? l : ""}
+              </span>
+            ))}
+          </div>
+          <div className="text-center text-sm font-semibold text-slate-text lg:text-left">
+            Letras erradas: {wrong.join(" ") || "ninguna"}
+          </div>
+          {won && <p className="text-center font-display text-lg font-semibold text-verde lg:text-left">¡Muy bien!</p>}
+          {lost && <p className="text-center font-display text-lg font-semibold text-rosa lg:text-left">Era {current.word}</p>}
+          <div className="grid grid-cols-7 gap-2.5 sm:grid-cols-9">
+            {LETTERS.map((l) => {
+              const used = guessed.includes(l);
+              const hit = used && current.word.includes(l);
+              return (
+                <button
+                  key={l}
+                  type="button"
+                  disabled={used || won || lost}
+                  onClick={() => guess(l)}
+                  className={`hang-key ${hit ? "is-hit" : used ? "is-miss" : ""}`}
+                >
+                  {l}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </Frame>
@@ -220,7 +232,7 @@ function HangmanFigure({ wrong, lost }: { wrong: number; lost: boolean }) {
   const has = (n: number) => wrong >= n;
   const figure = { stroke: theme.solid, strokeWidth: 7, strokeLinecap: "round" as const, fill: "none" };
   return (
-    <svg viewBox="0 0 220 240" className="h-56 w-48" role="img" aria-label={`Ahorcado: ${wrong} de ${MAX_LIVES} errores`}>
+    <svg viewBox="0 0 220 240" className="h-auto w-full max-w-[280px]" role="img" aria-label={`Ahorcado: ${wrong} de ${MAX_LIVES} errores`}>
       <g stroke={theme.ink} strokeWidth={6} strokeLinecap="round" fill="none" opacity={0.8}>
         <line x1="20" y1="226" x2="150" y2="226" />
         <line x1="60" y1="226" x2="60" y2="20" />

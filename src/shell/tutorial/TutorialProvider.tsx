@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, Compass } from "lucide-react";
 import { Button, Modal } from "../../ui";
 import type { PageId } from "../routes";
@@ -16,15 +16,22 @@ interface TutorialApi {
 
 const TutorialContext = createContext<TutorialApi>({ start: () => undefined, active: false, estado: "" });
 
-/** Acceso al tutorial desde cualquier pantalla (por ejemplo, la tarjeta de Inicio). */
+/** Acceso al tutorial desde cualquier pantalla (por ejemplo, el enlace al pie de Inicio). */
 export const useTutorial = () => useContext(TutorialContext);
 
-interface Box {
+/** Recuadro del elemento iluminado, en coordenadas de ventana, con el radio de sus esquinas. */
+interface Spot {
   top: number;
   left: number;
   width: number;
   height: number;
+  radius: number;
 }
+
+const PAD = 8;
+const CARD_W = 340;
+const MARGIN = 16;
+const GAP = 16;
 
 interface Props {
   children: ReactNode;
@@ -76,47 +83,34 @@ export function TutorialProvider({ children, page, navigate, estado, onEstado }:
       >
         <p className="text-sm leading-relaxed text-slate-text">
           Te muestro para qué sirve cada pantalla y cada botón, con explicaciones cortas. Podés saltearlo cuando quieras.
-          Si no lo hacés ahora, lo encontrás en Inicio.
+          Si no lo hacés ahora, lo encontrás al pie de Inicio.
         </p>
       </Modal>
     </TutorialContext.Provider>
   );
 }
 
-function boxOf(el: Element): Box {
+function spotOf(el: Element): Spot {
   const r = el.getBoundingClientRect();
-  return { top: r.top, left: r.left, width: r.width, height: r.height };
+  const own = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+  return {
+    top: r.top - PAD,
+    left: r.left - PAD,
+    width: r.width + PAD * 2,
+    height: r.height + PAD * 2,
+    radius: Math.min(own, 24) + PAD,
+  };
 }
 
 /** Coloca la tarjeta debajo del elemento; si no entra, arriba. Sin elemento, queda en el centro. */
-function placeCard(rect: Box | null): CSSProperties {
-  if (!rect) return { top: "50%", left: "50%", transform: "translate(-50%, -50%)" };
-  const width = 340;
-  const height = 220;
-  const margin = 16;
-  const left = Math.min(Math.max(rect.left + rect.width / 2 - width / 2, margin), window.innerWidth - width - margin);
-  const below = rect.top + rect.height + 20;
-  if (below + height < window.innerHeight - margin) return { top: below, left };
-  return { top: Math.max(margin, rect.top - height - 20), left };
-}
-
-const PAD = 8;
-
-/** Cuatro paneles oscuros alrededor del elemento y un anillo celeste sobre él. */
-function Spotlight({ rect }: { rect: Box }) {
-  const top = rect.top - PAD;
-  const left = rect.left - PAD;
-  const width = rect.width + PAD * 2;
-  const height = rect.height + PAD * 2;
-  return (
-    <>
-      <div className="tutorial-panel" style={{ top: 0, left: 0, width: "100%", height: Math.max(0, top) }} />
-      <div className="tutorial-panel" style={{ top: top + height, left: 0, width: "100%", bottom: 0 }} />
-      <div className="tutorial-panel" style={{ top, left: 0, width: Math.max(0, left), height }} />
-      <div className="tutorial-panel" style={{ top, left: left + width, right: 0, height }} />
-      <div className="tutorial-ring" style={{ top, left, width, height }} />
-    </>
-  );
+function placeCard(spot: Spot | null, cardH: number): CSSProperties {
+  if (!spot) return { top: "50%", left: "50%", transform: "translate(-50%, -50%)" };
+  const left = Math.min(Math.max(spot.left + spot.width / 2 - CARD_W / 2, MARGIN), window.innerWidth - CARD_W - MARGIN);
+  const below = spot.top + spot.height + GAP;
+  if (below + cardH <= window.innerHeight - MARGIN) return { top: below, left };
+  const above = spot.top - cardH - GAP;
+  if (above >= MARGIN) return { top: above, left };
+  return { top: Math.max(MARGIN, window.innerHeight - cardH - MARGIN), left };
 }
 
 function TutorialOverlay({
@@ -134,53 +128,60 @@ function TutorialOverlay({
 }) {
   const step = TUTORIAL_STEPS[index];
   const last = index === TUTORIAL_STEPS.length - 1;
-  const [rect, setRect] = useState<Box | null>(null);
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const [ready, setReady] = useState(false);
+  const [cardH, setCardH] = useState(200);
+  const cardRef = useRef<HTMLDivElement>(null);
 
-  // Lleva a la pantalla del paso.
+  // Lleva a la pantalla del paso. Solo cuando cambia el paso: si el usuario navega solo, el tutorial no lo pelea.
   useEffect(() => {
     if (step.page !== page) navigate(step.page);
-    // Solo cuando cambia el paso: si el usuario navega por su cuenta, el tutorial no lo pelea.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index]);
 
-  // Busca el elemento a iluminar: puede tardar unos cuadros en aparecer tras cambiar de pantalla.
-  useEffect(() => {
+  // Mide el elemento del paso antes de pintar. Si todavía no existe en la pantalla nueva, reintenta unos cuadros.
+  useLayoutEffect(() => {
     let frame = 0;
-    let timer = 0;
     let tries = 0;
     let cancelled = false;
+    setReady(false);
+    setSpot(null);
     const find = () => {
       if (cancelled) return;
-      const el = step.target ? document.querySelector(`[data-tutorial="${step.target}"]`) : null;
+      if (!step.target) {
+        setReady(true);
+        return;
+      }
+      const el = document.querySelector(`[data-tutorial="${step.target}"]`);
       if (el) {
-        el.scrollIntoView({ block: "center", behavior: "smooth" });
-        setRect(boxOf(el));
-        // Tras el desplazamiento suave, se vuelve a medir.
-        timer = window.setTimeout(() => {
-          if (!cancelled) setRect(boxOf(el));
-        }, 500);
-      } else if (step.target && tries < 60) {
+        const r = el.getBoundingClientRect();
+        const visible = r.top >= 0 && r.bottom <= window.innerHeight;
+        // Desplazamiento instantáneo: uno animado movería el recuadro mientras se mide.
+        if (!visible) el.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
+        setSpot(spotOf(el));
+        setReady(true);
+        return;
+      }
+      if (tries < 60) {
         tries += 1;
         frame = requestAnimationFrame(find);
       } else {
-        setRect(null);
+        setReady(true);
       }
     };
-    setRect(null);
-    frame = requestAnimationFrame(find);
+    find();
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
-      window.clearTimeout(timer);
     };
   }, [index, step.page, step.target]);
 
-  // Si la ventana cambia de tamaño o la pantalla se desplaza, el recorte sigue al elemento.
+  // Si la ventana cambia de tamaño o la pantalla se desplaza, el recuadro sigue al elemento.
   useEffect(() => {
+    if (!step.target) return;
     const follow = () => {
-      if (!step.target) return;
       const el = document.querySelector(`[data-tutorial="${step.target}"]`);
-      if (el) setRect(boxOf(el));
+      if (el) setSpot(spotOf(el));
     };
     window.addEventListener("resize", follow);
     document.addEventListener("scroll", follow, true);
@@ -188,7 +189,12 @@ function TutorialOverlay({
       window.removeEventListener("resize", follow);
       document.removeEventListener("scroll", follow, true);
     };
-  }, [step.target]);
+  }, [index, step.target]);
+
+  // Altura real de la tarjeta, para ubicarla sin que tape el elemento.
+  useLayoutEffect(() => {
+    if (cardRef.current && cardRef.current.offsetHeight !== cardH) setCardH(cardRef.current.offsetHeight);
+  });
 
   // Teclado: Esc saltea, flechas recorren.
   useEffect(() => {
@@ -203,8 +209,38 @@ function TutorialOverlay({
 
   return (
     <div className="tutorial-root" role="dialog" aria-modal="true" aria-label="Tutorial de Edumi">
-      {rect ? <Spotlight rect={rect} /> : <div className="tutorial-dim" />}
-      <div key={index} className="glass tutorial-card" style={placeCard(rect)}>
+      {/* La máscara deja un hueco con esquinas redondeadas sobre el elemento; el resto se oscurece. */}
+      <svg className="tutorial-dim" width="100%" height="100%" aria-hidden>
+        <defs>
+          <mask id="tutorial-hole">
+            <rect width="100%" height="100%" fill="#ffffff" />
+            {spot && (
+              <rect x={spot.left} y={spot.top} width={spot.width} height={spot.height} rx={spot.radius} ry={spot.radius} fill="#000000" />
+            )}
+          </mask>
+        </defs>
+        <rect width="100%" height="100%" fill="rgba(15, 23, 42, 0.62)" mask="url(#tutorial-hole)" />
+      </svg>
+      {spot && (
+        <div
+          key={`ring-${index}`}
+          className="tutorial-ring"
+          style={{
+            top: spot.top,
+            left: spot.left,
+            width: spot.width,
+            height: spot.height,
+            borderRadius: spot.radius,
+            ["--r" as string]: `${spot.radius}px`,
+          }}
+        />
+      )}
+      <div
+        key={`card-${index}`}
+        ref={cardRef}
+        className="glass tutorial-card"
+        style={{ ...placeCard(spot, cardH), visibility: ready ? "visible" : "hidden" }}
+      >
         <div className="flex items-center justify-between gap-3">
           <span className="section-label">
             Paso {index + 1} de {TUTORIAL_STEPS.length}

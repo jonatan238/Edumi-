@@ -1,5 +1,7 @@
 /* Estilos de la sección Juegos: tarjetas pastel con inclinación, fondos animados,
-   memory con volteo y ahorcado con movimiento. */
+   memory con cartas que giran y ahorcado con movimiento. */
+
+@import "@fontsource/unbounded/800.css";
 
 /* ---------- Fondo animado (tarjetas y pantalla de juego) ---------- */
 
@@ -67,66 +69,109 @@
   transition: transform 0.8s var(--ease-liquid);
 }
 
-/* ---------- Memory: cartas que giran ---------- */
+/* ---------- Memory: cartas que giran (la carta gira en 3D y muestra la cara) ---------- */
 
-.flip-card {
-  perspective: 800px;
-  width: 100%;
-  height: 6rem;
-  background: transparent;
-  padding: 0;
-}
-
-.flip-card-inner {
+.mem-cell {
   position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transition: transform 0.6s var(--ease-liquid);
+  height: clamp(120px, 26vh, 200px);
+  perspective: 1000px;
 }
 
-.flip-card-inner.is-open {
+.mem-card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition:
+    transform 0.7s var(--ease-liquid),
+    translate 0.25s ease;
+}
+
+.mem-card.is-open {
   transform: rotateY(180deg);
 }
 
-.flip-face {
+.mem-cell:has(.mem-hit:not(:disabled):hover) .mem-card:not(.is-open) {
+  translate: 0 -4px;
+}
+
+.mem-face {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 0.5rem;
-  border-radius: 16px;
-  text-align: center;
-  font-size: 0.875rem;
-  font-weight: 600;
+  border-radius: 18px;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  box-shadow:
+    0 14px 26px -16px rgba(30, 41, 59, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
-.flip-front {
-  color: #ffffff;
+/* Dorso: patrón de puntos en el color del juego, con un medallón de «?». */
+.mem-back {
+  border: 3px solid rgba(255, 255, 255, 0.9);
   background:
-    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.45), transparent 45%),
-    var(--flip-solid, #8b5cf6);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    radial-gradient(circle, rgba(255, 255, 255, 0.3) 0 2px, transparent 3px) 0 0 / 16px 16px,
+    linear-gradient(145deg, var(--flip-solid), color-mix(in srgb, var(--flip-solid) 65%, #1e1b4b));
 }
 
-.flip-front span {
+.mem-back::before {
+  content: "?";
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 2px solid rgba(255, 255, 255, 0.85);
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  opacity: 0.9;
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: #ffffff;
 }
 
-.flip-back {
+/* Cara: la palabra o el par, sobre fondo blanco con un tono del color del juego. */
+.mem-front {
   transform: rotateY(180deg);
-  background: rgba(255, 255, 255, 0.92);
+  padding: 0.75rem;
+  border: 3px solid var(--flip-pastel, #ede9fe);
+  background: linear-gradient(160deg, #ffffff 40%, var(--flip-pastel, #ede9fe));
   color: var(--flip-ink, #1e293b);
-  box-shadow: inset 0 0 0 2px var(--flip-pastel, #ede9fe);
+  font-family: var(--font-sans);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
-.flip-back.is-matched {
-  background: #d1fae5;
+.mem-front.is-matched {
+  border-color: #6ee7b7;
+  background: linear-gradient(160deg, #ffffff 40%, #d1fae5);
   color: #065f46;
+}
+
+/* Botón transparente encima de la carta: toda la carta es clickeable y accesible con teclado. */
+.mem-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.mem-hit:disabled {
+  cursor: default;
+}
+
+.mem-hit:focus-visible {
+  outline: 3px solid var(--flip-solid, #8b5cf6);
+  outline-offset: 3px;
 }
 
 /* ---------- Ahorcado: el personaje se arma parte por parte ---------- */
@@ -195,7 +240,80 @@
   }
 }
 
-/* Con «reducir movimiento» activado, las piezas aparecen sin moverse. */
+/* Casillas de la palabra: bloques claros, letra ancha y oscura. */
+.hang-slot {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 3.4rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  border-bottom: 4px solid rgba(30, 41, 59, 0.6);
+  box-shadow: 0 10px 18px -14px rgba(30, 41, 59, 0.5);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.4rem;
+  text-transform: uppercase;
+}
+
+/* Teclas: blancas y altas, con relieve; las usadas cambian de color. */
+.hang-key {
+  height: 3.1rem;
+  min-width: 0;
+  border-radius: 16px;
+  border: 2px solid #ffffff;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  box-shadow:
+    0 6px 0 -1px rgba(30, 41, 59, 0.22),
+    0 12px 18px -14px rgba(30, 41, 59, 0.45);
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.2s ease;
+}
+
+.hang-key:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+
+.hang-key:not(:disabled):active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 -1px rgba(30, 41, 59, 0.22);
+}
+
+.hang-key:disabled {
+  cursor: default;
+}
+
+.hang-key:disabled:not(.is-hit):not(.is-miss) {
+  opacity: 0.5;
+}
+
+.hang-key.is-hit {
+  background: #d1fae5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+
+.hang-key.is-miss {
+  background: #ffe4e6;
+  border-color: #fda4af;
+  color: #9f1239;
+  text-decoration: line-through;
+}
+
+.hang-key:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+/* Con «reducir movimiento» activado, las piezas aparecen sin moverse.
+   Los giros de las cartas y las teclas se mantienen: son parte del juego, no decoración. */
 @media (prefers-reduced-motion: reduce) {
   .game-blob,
   .hang-sway,
@@ -203,7 +321,6 @@
   .hang-head {
     animation: none;
   }
-  .flip-card-inner,
   .game-card,
   .game-icon {
     transition: none;

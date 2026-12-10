@@ -5,7 +5,7 @@ import { windowsUserName } from "../../lib/profile";
 import { greeting, longDate, shortDate, shortDateTime } from "../../lib/format";
 import { Button, Card, Chip, Empty, Stat } from "../../ui";
 import { PrimerosPasos } from "./PrimerosPasos";
-import { TutorialCard } from "../../shell/tutorial/TutorialCard";
+import { TutorialLink } from "../../shell/tutorial/TutorialLink";
 import type { PageProps } from "../../shell/types";
 import type { Row } from "../../lib/db";
 
@@ -86,7 +86,6 @@ export default function InicioPage({ navigate }: PageProps) {
         </Button>
       </div>
 
-      <TutorialCard />
       <PrimerosPasos navigate={navigate} />
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -185,6 +184,7 @@ export default function InicioPage({ navigate }: PageProps) {
           )}
         </Card>
       </div>
+      <TutorialLink />
     </>
   );
 }

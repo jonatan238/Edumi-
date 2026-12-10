@@ -1,4 +1,5 @@
-/* Tutorial guiado: oscurece la pantalla, ilumina el botón del paso y muestra la explicación. */
+/* Tutorial de primera apertura: el fondo se oscurece con un hueco redondeado sobre el elemento.
+   Entre pasos no hay desplazamientos: solo aparecen con una transición de opacidad. */
 
 .tutorial-root {
   position: fixed;
@@ -6,47 +7,28 @@
   z-index: 60;
 }
 
+/* Capa oscura con hueco (máscara SVG). Ocupa toda la ventana y no recibe clics. */
 .tutorial-dim {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.62);
-  animation: tutorial-fade 0.4s ease both;
-}
-
-/* Paneles oscuros que rodean el elemento iluminado. Se deslizan de un paso al siguiente. */
-.tutorial-panel {
-  position: fixed;
-  background: rgba(15, 23, 42, 0.62);
   pointer-events: none;
-  animation: tutorial-fade 0.4s ease both;
-  transition:
-    top 0.5s var(--ease-liquid),
-    left 0.5s var(--ease-liquid),
-    width 0.5s var(--ease-liquid),
-    height 0.5s var(--ease-liquid),
-    right 0.5s var(--ease-liquid),
-    bottom 0.5s var(--ease-liquid);
+  animation: tutorial-fade 0.3s ease both;
 }
 
-/* Anillo celeste que pulsa sobre el elemento a tocar. */
+/* Anillo celeste sobre el elemento, con el mismo radio de sus esquinas. */
 .tutorial-ring {
   position: fixed;
-  border-radius: 18px;
-  border: 2px solid rgba(56, 189, 248, 0.85);
+  border: 2px solid rgba(56, 189, 248, 0.9);
   pointer-events: none;
-  transition:
-    top 0.5s var(--ease-liquid),
-    left 0.5s var(--ease-liquid),
-    width 0.5s var(--ease-liquid),
-    height 0.5s var(--ease-liquid);
+  animation: tutorial-fade 0.2s ease both;
 }
 
 .tutorial-ring::after {
   content: "";
   position: absolute;
   inset: -6px;
-  border-radius: 24px;
-  border: 2px solid rgba(56, 189, 248, 0.7);
+  border-radius: calc(var(--r, 12px) + 6px);
+  border: 2px solid rgba(56, 189, 248, 0.6);
   animation: tutorial-pulse 1.8s ease-out infinite;
 }
 
@@ -55,25 +37,22 @@
   z-index: 61;
   width: 340px;
   padding: 20px;
-  animation: tutorial-in 0.45s var(--ease-liquid) both;
-  transition:
-    top 0.5s var(--ease-liquid),
-    left 0.5s var(--ease-liquid);
+  animation: tutorial-fade 0.2s ease both;
 }
 
 .tutorial-dot {
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: var(--color-silver);
+  background: var(--color-silver, #cbd5e1);
   transition:
-    width 0.4s var(--ease-liquid),
-    background-color 0.3s ease;
+    background-color 0.2s ease,
+    width 0.2s ease;
 }
 
 .tutorial-dot.is-on {
-  width: 18px;
-  background: var(--color-azul);
+  width: 16px;
+  background: var(--color-celeste, #38bdf8);
 }
 
 @keyframes tutorial-fade {
@@ -85,38 +64,19 @@
   }
 }
 
-@keyframes tutorial-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 @keyframes tutorial-pulse {
   0% {
     transform: scale(1);
-    opacity: 0.9;
+    opacity: 0.8;
   }
   100% {
-    transform: scale(1.12);
+    transform: scale(1.1);
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tutorial-ring::after,
-  .tutorial-dim,
-  .tutorial-panel,
-  .tutorial-card {
+  .tutorial-ring::after {
     animation: none;
-  }
-  .tutorial-panel,
-  .tutorial-ring,
-  .tutorial-card {
-    transition: none;
   }
 }
