@@ -107,12 +107,12 @@ export default function PlanificadorPage({ params }: PageProps) {
 
       <div className="mt-4 grid gap-6 xl:grid-cols-[1.25fr_1fr]">
         <Card className="p-5">
-          <div className="mb-5 flex items-center justify-between gap-3">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Button variant="secondary" className="h-9 w-9 px-0" aria-label="Mes anterior" onClick={() => setMonthOffset((m) => m - 1)}>
                 <ChevronLeft size={16} />
               </Button>
-              <span className="min-w-[11rem] text-center font-display text-base font-semibold capitalize">{monthTitle}</span>
+              <span className="min-w-[8rem] text-center font-display text-base font-semibold capitalize sm:min-w-[11rem]">{monthTitle}</span>
               <Button variant="secondary" className="h-9 w-9 px-0" aria-label="Mes siguiente" onClick={() => setMonthOffset((m) => m + 1)}>
                 <ChevronRight size={16} />
               </Button>
@@ -121,12 +121,12 @@ export default function PlanificadorPage({ params }: PageProps) {
               Hoy
             </Button>
           </div>
-          <div className="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-slate-text">
+          <div className="mb-1.5 grid grid-cols-[repeat(7,minmax(0,1fr))] gap-1 text-center text-[11px] font-semibold text-slate-text sm:gap-1.5 sm:text-xs">
             {DAY_NAMES.map((name) => (
               <span key={name}>{name}</span>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-1.5" data-tutorial="plan-calendario">
+          <div className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-1 sm:gap-1.5" data-tutorial="plan-calendario">
             {gridDays.slice(0, weeks * 7).map((day) => {
               const inMonth = day.getMonth() === month;
               const isToday = day.toDateString() === todayKey;
@@ -135,7 +135,7 @@ export default function PlanificadorPage({ params }: PageProps) {
               return (
                 <div
                   key={day.toISOString()}
-                  className={`flex min-h-[104px] flex-col rounded-xl p-1.5 ${isToday ? "bg-white ring-2 ring-azul/50" : inMonth ? "bg-white/70" : "bg-white/30"}`}
+                  className={`flex min-h-[64px] min-w-0 flex-col rounded-xl p-1 sm:min-h-[104px] sm:p-1.5 ${isToday ? "bg-white ring-2 ring-azul/50" : inMonth ? "bg-white/70" : "bg-white/30"}`}
                 >
                   <button
                     type="button"
@@ -145,7 +145,12 @@ export default function PlanificadorPage({ params }: PageProps) {
                   >
                     {day.getDate()}
                   </button>
-                  <div className="space-y-1">
+                  <div className="flex flex-wrap gap-0.5 sm:hidden">
+                    {list.slice(0, 4).map((e) => (
+                      <span key={e.id} className="h-1.5 w-1.5 rounded-full bg-azul" />
+                    ))}
+                  </div>
+                  <div className="hidden space-y-1 sm:block">
                     {list.slice(0, 3).map((e) => (
                       <button
                         key={e.id}
@@ -376,7 +381,7 @@ function PlanEditor({ plan, courses, units }: { plan: Row; courses: Row[]; units
             </li>
           ))}
         </ul>
-        <div className="mt-3 grid grid-cols-[130px_1fr_90px_auto] gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-[130px_minmax(0,1fr)_90px_auto]">
           <Select value={phase} onChange={(e) => setPhase(e.target.value as Activity["phase"])}>
             {PHASES.map((p) => (
               <option key={p}>{p}</option>
@@ -401,7 +406,7 @@ function PlanEditor({ plan, courses, units }: { plan: Row; courses: Row[]; units
       </Field>
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" onClick={() => window.print()}>
             Exportar PDF
           </Button>

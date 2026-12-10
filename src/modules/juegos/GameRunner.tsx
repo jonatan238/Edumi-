@@ -190,7 +190,11 @@ function HangmanGame({ members, title }: { members: Member[]; title: string }) {
         <div className="flex min-w-0 flex-col gap-5">
           <div className="flex flex-wrap justify-center gap-1.5 lg:justify-start" style={{ color: theme.ink }}>
             {current.word.split("").map((l, i) => (
-              <span key={i} className="hang-slot">
+              <span
+                key={i}
+                className={`hang-slot ${guessed.includes(l) ? "is-found" : lost ? "is-lost" : ""}`}
+                style={{ "--slot": theme.solid } as CSSProperties}
+              >
                 {guessed.includes(l) || lost ? l : ""}
               </span>
             ))}

@@ -292,7 +292,7 @@ button:not(:disabled),
   transition-duration: 300ms;
   transition-timing-function: var(--ease-liquid);
 }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) {
   button:not(:disabled):hover:not(:active) {
     scale: 1.04;
   }
@@ -301,22 +301,35 @@ button:not(:disabled),
   }
 }
 
-/* Movimiento reducido si el sistema lo pide. */
+/* Con «reducir animaciones» activado en Windows se quitan solo los fondos que se repiten sin parar.
+   Las transiciones cortas de botones, menús y tarjetas se mantienen. */
 @media (prefers-reduced-motion: reduce) {
   .app-bg .blob,
   .glass::before {
     animation: none;
   }
-  .glass,
-  button:not(:disabled),
-  .nav-indicator,
-  .nav-hover {
-    transition: none;
+}
+
+/* Las columnas de una cuadrícula no pasan del ancho disponible (las clases de Tailwind la pisan en pantallas grandes). */
+@layer base {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .nav-hover-drop,
-  .nav-select {
-    animation: none;
-  }
+}
+
+/* Sin barras visibles: el contenido se desplaza con la rueda o el dedo, pero no se ve la barra. */
+html,
+body {
+  overflow-x: hidden;
+}
+
+.app-scroll {
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.app-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 /* Pantalla completa: el contenido ocupa todo el monitor sin barra de título. */

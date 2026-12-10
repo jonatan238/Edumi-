@@ -271,8 +271,8 @@ function CourseDetail({
       <section>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div className="section-label">Alumnos · {activeCount} activos en la ruleta</div>
-          <div className="flex items-center gap-1.5">
-            <TextInput placeholder="Nombre del alumno" value={studentName} onChange={(e) => setStudentName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void addStudent()} className="w-52" />
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <TextInput placeholder="Nombre del alumno" value={studentName} onChange={(e) => setStudentName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void addStudent()} className="w-full sm:w-52" />
             <Button variant="secondary" icon={<Plus size={13} />} onClick={addStudent}>
               Agregar alumno
             </Button>

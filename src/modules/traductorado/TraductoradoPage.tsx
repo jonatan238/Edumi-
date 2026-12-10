@@ -9,8 +9,9 @@ import { countText } from "../../domain/text";
 import { compareWords, type Piece } from "../../domain/comparador";
 import { Button, Card, ComingSoon, Chip, ConfirmDialog, Empty, ErrorNotice, Field, Modal, PageHeader, SaveBadge, Tabs, TextArea, TextInput, Toggle } from "../../ui";
 import type { PageProps } from "../../shell/types";
+import DiccionarioTab from "./DiccionarioTab";
 
-type Tab = "espacio" | "comparador" | "glosario" | "contador";
+type Tab = "espacio" | "diccionario" | "comparador" | "glosario" | "contador";
 
 /** Traductorado: espacio de trabajo, glosario personal y contador local (sección 6). */
 export default function TraductoradoPage(_props: PageProps) {
@@ -23,6 +24,7 @@ export default function TraductoradoPage(_props: PageProps) {
         onChange={setTab}
         items={[
           { id: "espacio", label: "Espacio de trabajo" },
+          { id: "diccionario", label: "Diccionario" },
           { id: "comparador", label: "Comparador" },
           { id: "glosario", label: "Glosario" },
           { id: "contador", label: "Contador" },
@@ -30,6 +32,7 @@ export default function TraductoradoPage(_props: PageProps) {
       />
       <div className="mt-6">
         {tab === "espacio" && <WorkSpace />}
+        {tab === "diccionario" && <DiccionarioTab />}
         {tab === "comparador" && <Comparator />}
         {tab === "glosario" && <Glossary />}
         {tab === "contador" && <Counter />}

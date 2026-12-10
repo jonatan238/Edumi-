@@ -118,7 +118,7 @@ export function NavBar({ page, visible, onNavigate, onSearch }: Props) {
         <BrandButton onClick={() => onNavigate("inicio")} />
       </NavBubble>
 
-      <NavBubble as="nav" label="Navegación principal" drag tutorial="nav-barra" className="min-w-0 justify-self-center">
+      <NavBubble as="nav" label="Navegación principal" drag tutorial="nav-barra" className="min-w-0 justify-self-center max-md:col-span-3 max-md:row-start-2">
         {pill && <span className="nav-indicator" style={{ left: pill.left, width: pill.width }} aria-hidden />}
         {modules.map((m) => {
           const active = m.id === page;
@@ -178,7 +178,7 @@ function BrandButton({ onClick }: { onClick: () => void }) {
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-hint text-azul">
         <GraduationCap size={16} strokeWidth={2} />
       </span>
-      <span className="font-display text-sm font-semibold">Edumi</span>
+      <span className="hidden font-display text-sm font-semibold md:inline">Edumi</span>
     </button>
   );
 }
@@ -212,7 +212,7 @@ function NavItem({
       {/* Al quedar seleccionado, el ícono y su texto hacen un pequeño rebote. */}
       <span className={`relative z-10 flex items-center gap-1.5 ${active ? "nav-select" : ""}`}>
         {children}
-        {active && <span>{label}</span>}
+        {active && <span className="hidden md:inline">{label}</span>}
       </span>
       {!active && (
         <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-tinta px-2 py-0.5 text-[12px] text-white opacity-0 transition-opacity group-hover:opacity-100">

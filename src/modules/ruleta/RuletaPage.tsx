@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRightLeft, Maximize2, RotateCcw, Shuffle, UserX, Users, X } from "lucide-react";
 import { db, errorText, type Row } from "../../lib/db";
 import { bool, parseJson, toFlag } from "../../lib/format";
 import { useLinks, useTable } from "../../lib/hooks";
 import { setPendingTeams } from "../../lib/handoff";
-import { eligibleParticipants, pickParticipant, remainingInRound, wheelAngleFor, type Participant } from "../../domain/ruleta";
+import { ganador, setSonidoActivo, sonidoActivo, tictac } from "../../lib/sonido";
+import { TEAM_PRESETS } from "../../domain/trivia";
+import { angleDelta, eligibleParticipants, pickParticipant, remainingInRound, slicesPassed, wheelAngleFor, type Participant } from "../../domain/ruleta";
 import { buildTeams, moveMember, pickLetter, pickNumber, pickWinners, type TeamPlan } from "../../domain/sorteo";
 import type { PageProps } from "../../shell/types";
 import { Button, Card, Chip, Empty, ErrorNotice, Field, PageHeader, Select, Tabs, TextArea, TextInput, Toggle } from "../../ui";
@@ -100,10 +102,15 @@ function useParticipants(courseId: string): Participant[] {
   );
 }
 
-/* ---------- Alumnos ---------- */
+/* ---------- Alumnos y equipos ---------- */
+
+type WheelItem = Participant & { color?: string };
+type Source = "alumnos" | "equipos";
 
 function AlumnosMode({ courseId, courseName, onError }: { courseId: string; courseName: string; onError: (m: string | null) => void }) {
-  const all = useParticipants(courseId);
+  const students = useParticipants(courseId);
+  const [source, setSource] = useState<Source>("alumnos");
+  const [teamCount, setTeamCount] = useState(4);
   const [noRepeat, setNoRepeat] = useState(true);
   const [includeExcluded, setIncludeExcluded] = useState(false);
   const [drawn, setDrawn] = useState<string[]>([]);
@@ -111,18 +118,43 @@ function AlumnosMode({ courseId, courseName, onError }: { courseId: string; cour
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [sound, setSound] = useState(sonidoActivo);
+  const [big, setBig] = useState(false);
+  const closeBig = useCallback(() => setBig(false), []);
+
+  const isTeams = source === "equipos";
+  const all = useMemo<WheelItem[]>(
+    () =>
+      isTeams
+        ? Array.from({ length: teamCount }, (_, i) => ({
+            id: `equipo-${i}`,
+            name: TEAM_PRESETS[i]?.name ?? `Equipo ${i + 1}`,
+            active: true,
+            color: TEAM_COLORS[i % TEAM_COLORS.length],
+          }))
+        : students,
+    [isTeams, teamCount, students],
+  );
+
+  // Al cambiar entre alumnos y equipos (o la cantidad de equipos), la ronda empieza de nuevo.
+  useEffect(() => {
+    setDrawn([]);
+    setWinnerId(null);
+  }, [source, teamCount]);
 
   const drawnValid = drawn.filter((id) => all.some((s) => s.id === id));
-  const eligible = eligibleParticipants(all, { includeExcluded });
+  const eligible = isTeams ? all : eligibleParticipants(all, { includeExcluded });
   const remaining = remainingInRound(eligible, drawnValid, { noRepeat });
   const winner = all.find((s) => s.id === winnerId) ?? null;
+  const unidad = isTeams ? "equipos" : "alumnos";
+  const contexto = isTeams ? `${teamCount} equipos` : courseName;
 
   const spin = () => {
     if (spinning) return;
     setMessage(null);
     const pick = pickParticipant(remaining);
     if (!pick) {
-      setMessage("Ya salieron todos los alumnos de esta ronda. Reiniciá la ronda para volver a girar.");
+      setMessage(`Ya salieron todos los ${unidad} de esta ronda. Reiniciá la ronda para volver a girar.`);
       return;
     }
     const index = eligible.findIndex((s) => s.id === pick.id);
@@ -133,44 +165,57 @@ function AlumnosMode({ courseId, courseName, onError }: { courseId: string; cour
       setSpinning(false);
       setWinnerId(pick.id);
       setDrawn((d) => [...d, pick.id]);
+      ganador();
     }, SPIN_MS);
   };
 
+  const toggleSound = (on: boolean) => {
+    setSonidoActivo(on);
+    setSound(on);
+  };
+
   const excludeWinner = () => {
-    if (!winner) return;
+    if (!winner || isTeams) return;
     db.update("students", winner.id, { active: toFlag(false) })
       .then(() => setWinnerId(null))
       .catch((e) => onError(errorText(e)));
   };
 
-  const [big, setBig] = useState(false);
-  const closeBig = useCallback(() => setBig(false), []);
-
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
       <Card className="flex min-h-[460px] flex-col items-center justify-center gap-4">
-        <Wheel size={300} items={eligible} drawnIds={drawnValid} rotation={rotation} spinning={spinning} disabled={spinning || eligible.length === 0} onSpin={spin} />
+        <Wheel
+          size={300}
+          items={eligible}
+          drawnIds={drawnValid}
+          rotation={rotation}
+          spinning={spinning}
+          disabled={spinning || eligible.length === 0}
+          onSpin={spin}
+          sound={sound && !big}
+        />
         <div className="text-center">
-
           <div className="section-label">Seleccionado</div>
           <div className="mt-1 font-display text-2xl font-semibold">{winner ? winner.name : "—"}</div>
           <div className="mt-1 text-[12px] text-slate-text">
-            {courseName} · Quedan {remaining.length} de {eligible.length} en esta ronda
+            {contexto} · Quedan {remaining.length} de {eligible.length} en esta ronda
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           <Button variant="primary" onClick={spin} disabled={spinning || eligible.length === 0}>
             Girar de nuevo
           </Button>
-          <Button variant="secondary" icon={<UserX size={13} />} onClick={excludeWinner} disabled={!winner}>
-            Excluir
-          </Button>
+          {!isTeams && (
+            <Button variant="secondary" icon={<UserX size={13} />} onClick={excludeWinner} disabled={!winner}>
+              Excluir
+            </Button>
+          )}
           <Button variant="soft" icon={<Maximize2 size={13} />} onClick={() => setBig(true)} disabled={eligible.length === 0}>
             Pantalla grande
           </Button>
         </div>
         <p className="max-w-xs text-center text-[12px] text-slate-text">
-          «Pantalla grande» muestra la rueda a todo el ancho para girarla frente a los alumnos. Se cierra con Esc.
+          «Pantalla grande» muestra la rueda a todo el ancho para girarla frente a la clase. Se cierra con Esc.
         </p>
         <ErrorNotice message={message} />
         {big &&
@@ -184,7 +229,8 @@ function AlumnosMode({ courseId, courseName, onError }: { courseId: string; cour
               winnerName={winner ? winner.name : null}
               remaining={remaining.length}
               total={eligible.length}
-              courseName={courseName}
+              contexto={contexto}
+              sound={sound}
               onClose={closeBig}
             />,
             document.body,
@@ -192,33 +238,86 @@ function AlumnosMode({ courseId, courseName, onError }: { courseId: string; cour
       </Card>
 
       <Card className="space-y-4">
-        <div>
-          <div className="section-label mb-1.5">Participantes · {eligible.length} de {all.length}</div>
-          <div className="flex flex-wrap gap-1">
-            {all.map((s) => {
-              const isDrawn = drawnValid.includes(s.id);
-              const tone = isDrawn ? "bg-tinta text-white" : s.active ? "bg-sky-hint text-tinta" : "bg-mist text-slate-text line-through";
-              return (
-                <span key={s.id} className={`rounded-full px-2 py-0.5 text-[12px] ${tone}`}>
-                  {s.name}
-                </span>
-              );
-            })}
-          </div>
-          <p className="mt-2 text-[12px] text-slate-text">Celeste: disponible · Oscuro: ya salió · Gris: excluido</p>
+        <div className="space-y-2">
+          <div className="section-label">Girar entre</div>
+          <Tabs<Source>
+            value={source}
+            onChange={setSource}
+            items={[
+              { id: "alumnos", label: "Alumnos" },
+              { id: "equipos", label: "Equipos" },
+            ]}
+          />
         </div>
+
+        {isTeams ? (
+          <div className="space-y-2">
+            <div className="section-label">Equipos · {teamCount}</div>
+            <div className="flex flex-wrap gap-1.5">
+              {all.map((t) => (
+                <span
+                  key={t.id}
+                  className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] ${drawnValid.includes(t.id) ? "bg-tinta text-white" : "bg-white/80 text-tinta"}`}
+                >
+                  <span className="h-2 w-2 rounded-full" style={{ background: t.color }} />
+                  {t.name}
+                </span>
+              ))}
+            </div>
+            <div className="flex items-center justify-between rounded-xl bg-white/70 px-3 py-2">
+              <Button variant="ghost" onClick={() => setTeamCount((n) => Math.max(2, n - 1))} aria-label="Menos equipos">
+                −
+              </Button>
+              <span className="font-display text-base font-semibold">{teamCount} equipos</span>
+              <Button variant="ghost" onClick={() => setTeamCount((n) => Math.min(8, n + 1))} aria-label="Más equipos">
+                +
+              </Button>
+            </div>
+            <p className="text-[12px] text-slate-text">Cada equipo es una casilla de la rueda. Para armar equipos con alumnos, usá la pestaña Equipos.</p>
+          </div>
+        ) : (
+          <div>
+            <div className="section-label mb-1.5">Participantes · {eligible.length} de {all.length}</div>
+            <div className="flex flex-wrap gap-1">
+              {all.map((s) => {
+                const isDrawn = drawnValid.includes(s.id);
+                const tone = isDrawn ? "bg-tinta text-white" : s.active ? "bg-sky-hint text-tinta" : "bg-mist text-slate-text line-through";
+                return (
+                  <span key={s.id} className={`rounded-full px-2 py-0.5 text-[12px] ${tone}`}>
+                    {s.name}
+                  </span>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-[12px] text-slate-text">Celeste: disponible · Oscuro: ya salió · Gris: excluido</p>
+          </div>
+        )}
+
         <div className="space-y-2">
           <div className="section-label">Opciones</div>
           <div className="flex items-center justify-between text-[12px]">
             No repetir dentro de la ronda
             <Toggle checked={noRepeat} onChange={setNoRepeat} label="No repetir dentro de la ronda" />
           </div>
+          {!isTeams && (
+            <div className="flex items-center justify-between text-[12px]">
+              Incluir alumnos excluidos
+              <Toggle checked={includeExcluded} onChange={setIncludeExcluded} label="Incluir alumnos excluidos" />
+            </div>
+          )}
           <div className="flex items-center justify-between text-[12px]">
-            Incluir alumnos excluidos
-            <Toggle checked={includeExcluded} onChange={setIncludeExcluded} label="Incluir alumnos excluidos" />
+            Sonido de la ruleta
+            <Toggle checked={sound} onChange={toggleSound} label="Sonido de la ruleta" />
           </div>
         </div>
-        <Button variant="secondary" icon={<RotateCcw size={13} />} onClick={() => { setDrawn([]); setWinnerId(null); }}>
+        <Button
+          variant="secondary"
+          icon={<RotateCcw size={13} />}
+          onClick={() => {
+            setDrawn([]);
+            setWinnerId(null);
+          }}
+        >
           Reiniciar ronda
         </Button>
       </Card>
@@ -226,7 +325,34 @@ function AlumnosMode({ courseId, courseName, onError }: { courseId: string; cour
   );
 }
 
-/** Rueda de alumnos. Se usa en la tarjeta y en la vista de pantalla grande. */
+/** Hace «tac» cada vez que una casilla pasa por el puntero: sigue el giro real que lee del navegador. */
+function useWheelTicks(ref: RefObject<SVGSVGElement | null>, active: boolean, slices: number) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!active || !el || slices < 2) return;
+    const slice = 360 / slices;
+    let frame = 0;
+    let prev: number | null = null;
+    let total = 0;
+    let lastStep = -1;
+    const read = () => {
+      const m = getComputedStyle(el).transform;
+      const values = m.startsWith("matrix(") ? m.slice(7, -1).split(",").map(Number) : null;
+      const deg = values ? (Math.atan2(values[1], values[0]) * 180) / Math.PI : 0;
+      if (prev === null) prev = deg;
+      total += angleDelta(prev, deg);
+      prev = deg;
+      const step = slicesPassed(total, slice);
+      if (lastStep !== -1 && step !== lastStep) tictac();
+      lastStep = step;
+      frame = requestAnimationFrame(read);
+    };
+    frame = requestAnimationFrame(read);
+    return () => cancelAnimationFrame(frame);
+  }, [ref, active, slices]);
+}
+
+/** Rueda de alumnos o equipos. Se usa en la tarjeta y en la vista de pantalla grande. */
 function Wheel({
   size,
   items,
@@ -236,16 +362,20 @@ function Wheel({
   disabled,
   onSpin,
   dark = false,
+  sound = false,
 }: {
   size: number;
-  items: Participant[];
+  items: WheelItem[];
   drawnIds: string[];
   rotation: number;
   spinning: boolean;
   disabled: boolean;
   onSpin: () => void;
   dark?: boolean;
+  sound?: boolean;
 }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  useWheelTicks(svgRef, spinning && sound, items.length);
   const center = size / 2;
   const radius = center - 6;
   const scale = size / 300;
@@ -263,24 +393,25 @@ function Wheel({
   const fontBase = items.length > 14 ? 9 : items.length > 8 ? 11 : 13;
 
   return (
-    <div className="relative" style={{ width: size, height: size }}>
+    <div className="relative max-w-full" style={{ width: size, height: size }}>
       <div className={`absolute left-1/2 -top-2 z-10 -translate-x-1/2 ${dark ? "text-white" : "text-tinta"}`} aria-hidden>
         <svg width={20 * scale} height={16 * scale} viewBox="0 0 28 24">
           <path d="M14 24 L0 0 L28 0 Z" fill="currentColor" />
         </svg>
       </div>
       <svg
+        ref={svgRef}
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
         role="img"
-        aria-label="Rueda de alumnos"
+        aria-label="Rueda de sorteo"
         className="drop-shadow-sm"
         style={{ transform: `rotate(${rotation}deg)`, transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(0.17, 0.67, 0.2, 1)` : "none" }}
       >
         {items.map((s, i) => {
           const isDrawn = drawnIds.includes(s.id);
-          const fill = isDrawn ? "#CBD5E1" : "#BFDBFE";
+          const fill = isDrawn ? "#CBD5E1" : s.color ? `${s.color}66` : "#BFDBFE";
           const mid = (i + 0.5) * slice;
           const anchor = point(mid);
           const label = s.name.length > 16 ? `${s.name.slice(0, 15)}…` : s.name;
@@ -320,7 +451,7 @@ function Wheel({
   );
 }
 
-/** Vista de pantalla grande para proyectar la ruleta frente a los alumnos. Esc o el botón la cierran. */
+/** Vista de pantalla grande para proyectar la rueda frente a la clase. Esc o el botón la cierran. */
 function BigScreen({
   items,
   drawnIds,
@@ -330,10 +461,11 @@ function BigScreen({
   winnerName,
   remaining,
   total,
-  courseName,
+  contexto,
+  sound,
   onClose,
 }: {
-  items: Participant[];
+  items: WheelItem[];
   drawnIds: string[];
   rotation: number;
   spinning: boolean;
@@ -341,7 +473,8 @@ function BigScreen({
   winnerName: string | null;
   remaining: number;
   total: number;
-  courseName: string;
+  contexto: string;
+  sound: boolean;
   onClose: () => void;
 }) {
   useEffect(() => {
@@ -354,7 +487,7 @@ function BigScreen({
 
   const size = Math.round(Math.min(window.innerHeight * 0.74, window.innerWidth * 0.5));
   return (
-    <div role="dialog" aria-modal="true" aria-label="Ruleta en pantalla grande" className="fixed inset-0 z-[70] flex items-center justify-center gap-[5vw] bg-tinta p-[4vh] text-white">
+    <div role="dialog" aria-modal="true" aria-label="Ruleta en pantalla grande" className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-[3vh] overflow-hidden bg-tinta p-[4vh] text-white lg:flex-row lg:gap-[5vw]">
       <button
         type="button"
         onClick={onClose}
@@ -362,12 +495,12 @@ function BigScreen({
       >
         <X size={16} /> Cerrar (Esc)
       </button>
-      <Wheel size={size} items={items} drawnIds={drawnIds} rotation={rotation} spinning={spinning} disabled={spinning || items.length === 0} onSpin={onSpin} dark />
-      <div className="max-w-[32vw] text-center">
+      <Wheel size={size} items={items} drawnIds={drawnIds} rotation={rotation} spinning={spinning} disabled={spinning || items.length === 0} onSpin={onSpin} dark sound={sound} />
+      <div className="max-w-[90vw] text-center lg:max-w-[32vw]">
         <div className="text-[clamp(0.9rem,1.2vw,1.2rem)] uppercase tracking-widest text-sky-hint">Seleccionado</div>
-        <div className="mt-3 font-display text-[clamp(2.5rem,5vw,5.5rem)] font-semibold leading-tight">{winnerName ?? "—"}</div>
+        <div className="mt-3 font-display text-[clamp(2rem,5vw,5.5rem)] font-semibold leading-tight">{winnerName ?? "—"}</div>
         <div className="mt-4 text-[clamp(0.9rem,1.2vw,1.2rem)] text-white/70">
-          {courseName} · Quedan {remaining} de {total} en esta ronda
+          {contexto} · Quedan {remaining} de {total} en esta ronda
         </div>
         <button
           type="button"

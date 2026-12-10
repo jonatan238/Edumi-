@@ -50,3 +50,16 @@ export function wheelAngleFor(winnerIndex: number, total: number, turns = 5): nu
   const centerOfWinner = (winnerIndex + 0.5) * slice;
   return turns * 360 + (360 - centerOfWinner);
 }
+
+/** Diferencia entre dos ángulos de la rueda, tomando el camino corto (-180 a 180 grados). */
+export function angleDelta(prev: number, next: number): number {
+  let d = next - prev;
+  if (d > 180) d -= 360;
+  if (d < -180) d += 360;
+  return d;
+}
+
+/** Cuántas casillas pasaron por el puntero según el giro total acumulado, en grados. */
+export function slicesPassed(totalDegrees: number, sliceDegrees: number): number {
+  return Math.floor(Math.abs(totalDegrees) / sliceDegrees);
+}

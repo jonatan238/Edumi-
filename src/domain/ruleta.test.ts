@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eligibleParticipants, pickParticipant, remainingInRound, wheelAngleFor, type Participant } from "./ruleta";
+import { angleDelta, eligibleParticipants, pickParticipant, remainingInRound, slicesPassed, wheelAngleFor, type Participant } from "./ruleta";
 
 const students: Participant[] = [
   { id: "1", name: "Agustina", active: true },
@@ -43,5 +43,32 @@ describe("Ruleta de alumnos", () => {
     const under = (360 - (angle % 360)) % 360;
     const slice = 360 / total;
     expect(Math.floor(under / slice)).toBe(winner);
+  });
+});
+
+describe("giro de la rueda para los tictac", () => {
+  it("toma el camino corto al cruzar 0 grados", () => {
+    expect(angleDelta(350, 10)).toBe(20);
+    expect(angleDelta(10, 350)).toBe(-20);
+    expect(angleDelta(100, 130)).toBe(30);
+  });
+
+  it("cuenta las casillas que pasaron por el puntero", () => {
+    // Cuatro casillas de 90 grados: dar una vuelta completa pasa por 4 casillas.
+    expect(slicesPassed(359, 90)).toBe(3);
+    expect(slicesPassed(360, 90)).toBe(4);
+    expect(slicesPassed(-720, 90)).toBe(8);
+    expect(slicesPassed(45, 90)).toBe(0);
+  });
+
+  it("sumando pasos chicos, un giro de dos vueltas da 8 tictac con 4 casillas", () => {
+    let prev = 0;
+    let total = 0;
+    for (let deg = 0; deg <= 720; deg += 6) {
+      const current = deg % 360 > 180 ? deg % 360 - 360 : deg % 360;
+      total += angleDelta(prev, current);
+      prev = current;
+    }
+    expect(slicesPassed(total, 90)).toBe(8);
   });
 });
