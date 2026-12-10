@@ -148,7 +148,7 @@ function AlumnosMode({ courseId, courseName, onError }: { courseId: string; cour
   };
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_300px]">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
       <Card className="flex min-h-[460px] flex-col items-center justify-center gap-4">
         <div className="relative" style={{ width: size, height: size }}>
           <div className="absolute left-1/2 -top-2 z-10 -translate-x-1/2 text-tinta" aria-hidden>
@@ -168,7 +168,26 @@ function AlumnosMode({ courseId, courseName, onError }: { courseId: string; cour
             {eligible.map((s, i) => {
               const isDrawn = drawnValid.includes(s.id);
               const fill = isDrawn ? "#CBD5E1" : "#BFDBFE";
-              return <path key={s.id} d={sectorPath(i)} fill={fill} stroke="#F8FAFC" strokeWidth={2} />;
+              const mid = (i + 0.5) * slice;
+              const anchor = point(mid);
+              const label = s.name.length > 16 ? `${s.name.slice(0, 15)}…` : s.name;
+              const fontSize = eligible.length > 14 ? 9 : eligible.length > 8 ? 11 : 13;
+              return (
+                <g key={s.id}>
+                  <path d={sectorPath(i)} fill={fill} stroke="#F8FAFC" strokeWidth={2} />
+                  <text
+                    transform={`translate(${anchor.x * 0.92 + center * 0.08} ${anchor.y * 0.92 + center * 0.08}) rotate(${mid - 90})`}
+                    textAnchor="end"
+                    dominantBaseline="middle"
+                    fontSize={fontSize}
+                    fontWeight={600}
+                    fill="#1E293B"
+                    style={{ pointerEvents: "none" }}
+                  >
+                    {label}
+                  </text>
+                </g>
+              );
             })}
             {eligible.length === 0 && <circle cx={center} cy={center} r={radius} fill="#E2E8F0" />}
           </svg>
@@ -270,7 +289,7 @@ function PreguntasMode({ courseId, onError }: { courseId: string; onError: (m: s
   };
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_300px]">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
       <Card className="flex min-h-[380px] flex-col justify-center gap-4 p-6">
         {current ? (
           <>
@@ -347,7 +366,7 @@ function SorteosMode({ courseId }: { courseId: string }) {
   };
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_300px]">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
       <Card className="flex min-h-[380px] flex-col items-center justify-center gap-4 p-6">
         {winners.length > 0 ? (
           <div className="flex flex-wrap justify-center gap-2">
@@ -416,7 +435,7 @@ function EquiposMode({ courseId, courseName, navigate }: { courseId: string; cou
   };
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_300px]">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
       <Card className="min-h-[380px]">
         <div className="mb-3 flex items-center justify-between">
           <div className="section-label">Equipos armados · {teams.reduce((n, t) => n + t.members.length, 0)} alumnos</div>
@@ -468,10 +487,10 @@ function EquiposMode({ courseId, courseName, navigate }: { courseId: string; cou
         </div>
         <div className="flex gap-1.5">
           <Button variant={by === "cantidad" ? "soft" : "secondary"} className="flex-1" onClick={() => setBy("cantidad")}>
-            Cantidad de equipos
+            Por equipos
           </Button>
           <Button variant={by === "alumnos" ? "soft" : "secondary"} className="flex-1" onClick={() => setBy("alumnos")}>
-            Alumnos por equipo
+            Por alumnos
           </Button>
         </div>
         <div className="flex items-center justify-between rounded-xl bg-white/70 px-3 py-2">
@@ -490,7 +509,7 @@ function EquiposMode({ courseId, courseName, navigate }: { courseId: string; cou
           Incluir alumnos excluidos
           <Toggle checked={includeExcluded} onChange={setIncludeExcluded} label="Incluir alumnos excluidos" />
         </div>
-        <div className="flex gap-1.5 pt-1">
+        <div className="flex flex-wrap gap-1.5 pt-1">
           <Button variant="secondary" icon={<Shuffle size={13} />} onClick={build} disabled={pool.length < 2}>
             Mezclar de nuevo
           </Button>
@@ -534,7 +553,7 @@ function LetrasMode() {
   };
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_300px]">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
       <Card className="flex min-h-[380px] flex-col items-center justify-center gap-4">
         <div className="font-display text-7xl font-semibold tabular-nums">{result ?? "—"}</div>
         <Button variant="primary" onClick={draw} disabled={spinning || (kind === "letras" && used.length >= LETTERS.length)}>

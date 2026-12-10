@@ -5,6 +5,11 @@ import { bool, parseJson, toFlag } from "../../lib/format";
 import { useLinks, useTable } from "../../lib/hooks";
 import { isPlayableKind } from "../../domain/games";
 import type { PageProps } from "../../shell/types";
+import { QUESTION_SPECS } from "../../domain/game-questions";
+import { GameQuestions } from "./GameQuestions";
+import { GameRunner, type Member } from "./GameRunner";
+
+const RUNNER_KINDS = ["memory", "ahorcado", "ordenar_oraciones", "taboo", "jeopardy"];
 import { Button, Card, Chip, ConfirmDialog, Empty, ErrorNotice, Field, Modal, PageHeader, Select, Tabs, TextInput, Toggle } from "../../ui";
 
 interface GameType {
@@ -19,13 +24,12 @@ export const GAME_TYPES: GameType[] = [
   { id: "trivia", label: "Trivia", tone: "bg-sky-hint text-azul", playable: true },
   { id: "verdadero_falso", label: "Verdadero o falso", tone: "bg-verde/15 text-verde", playable: true },
   { id: "completar_espacios", label: "Completar espacios", tone: "bg-naranja/15 text-naranja", playable: true },
-  { id: "ordenar_oraciones", label: "Ordenar oraciones", tone: "bg-violeta/15 text-violeta", playable: false },
+  { id: "ordenar_oraciones", label: "Ordenar oraciones", tone: "bg-violeta/15 text-violeta", playable: true },
   { id: "detectar_errores", label: "Detectar errores", tone: "bg-rosa/12 text-rosa", playable: true },
-  { id: "jeopardy", label: "Jeopardy", tone: "bg-sky-hint text-azul", playable: false },
-  { id: "memory", label: "Memory", tone: "bg-violeta/15 text-violeta", playable: false },
-  { id: "ahorcado", label: "Ahorcado", tone: "bg-naranja/15 text-naranja", playable: false },
-  { id: "taboo", label: "Taboo", tone: "bg-rosa/12 text-rosa", playable: false },
-  { id: "escape_room", label: "Escape Room", tone: "bg-verde/15 text-verde", playable: false },
+  { id: "jeopardy", label: "Jeopardy", tone: "bg-sky-hint text-azul", playable: true },
+  { id: "memory", label: "Memory", tone: "bg-violeta/15 text-violeta", playable: true },
+  { id: "ahorcado", label: "Ahorcado", tone: "bg-naranja/15 text-naranja", playable: true },
+  { id: "taboo", label: "Taboo", tone: "bg-rosa/12 text-rosa", playable: true },
 ];
 
 const typeOf = (id: string) => GAME_TYPES.find((t) => t.id === id) ?? GAME_TYPES[0];
@@ -39,15 +43,27 @@ export default function JuegosPage({ navigate }: PageProps) {
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   const [pending, setPending] = useState<Row | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [playing, setPlaying] = useState<Row | null>(null);
 
   const visible = useMemo(
     () => games.rows.filter((g) => filter === "todos" || g.game_type === filter).sort((a, b) => Number(bool(b.favorite)) - Number(bool(a.favorite))),
     [games.rows, filter],
   );
   const favorites = games.rows.filter((g) => bool(g.favorite)).length;
-  const itemCount = (collectionId: unknown) => {
-    if (!collectionId) return 0;
-    return links.get(String(collectionId))?.size ?? 0;
+  const items = useTable("items");
+  const membersOf = (g: Row): Member[] => {
+    const spec = QUESTION_SPECS[String(g.game_type)];
+    const set = g.collection_id ? links.get(String(g.collection_id)) : undefined;
+    if (!set) return [];
+    return items.rows
+      .filter((it) => set.has(String(it.id)) && (!spec || it.item_type === spec.itemType))
+      .map((it) => ({ id: String(it.id), data: JSON.parse(typeof it.data === "string" ? it.data : "{}") as Record<string, unknown> }));
+  };
+  const questionCount = (g: Row) => {
+    const spec = QUESTION_SPECS[String(g.game_type)];
+    const set = g.collection_id ? links.get(String(g.collection_id)) : undefined;
+    if (!set) return 0;
+    return items.rows.filter((it) => set.has(String(it.id)) && (!spec || it.item_type === spec.itemType)).length;
   };
 
   const duplicate = async (game: Row) => {
@@ -78,6 +94,18 @@ export default function JuegosPage({ navigate }: PageProps) {
         }
       />
       <ErrorNotice message={error} />
+      {playing && (
+        <div className="mb-3 flex items-center justify-between">
+          <Button variant="secondary" onClick={() => setPlaying(null)}>Volver a juegos</Button>
+          <span className="text-[12px] text-slate-text">Pantalla de juego · podés proyectarla desde esta ventana</span>
+        </div>
+      )}
+      {playing ? (
+        <div className="flex flex-1 flex-col">
+          <GameRunner kind={String(playing.game_type)} members={membersOf(playing)} title={String(playing.name)} />
+        </div>
+      ) : (
+      <>
       <div className="mb-3 overflow-x-auto scroll-thin">
         <Tabs
           value={filter}
@@ -92,7 +120,8 @@ export default function JuegosPage({ navigate }: PageProps) {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((g) => {
             const type = typeOf(String(g.game_type));
-            const playable = type.playable && isPlayableKind(String(g.game_type));
+            const runnable = RUNNER_KINDS.includes(String(g.game_type));
+            const playable = type.playable && (runnable || isPlayableKind(String(g.game_type)));
             const course = courses.rows.find((c) => c.id === g.course_id);
             const days = g.last_used_at ? Math.max(0, Math.round((Date.now() - new Date(String(g.last_used_at)).getTime()) / 86400000)) : null;
             return (
@@ -106,7 +135,7 @@ export default function JuegosPage({ navigate }: PageProps) {
                 <div>
                   <div className="font-display text-[15px] font-semibold leading-tight">{String(g.name)}</div>
                   <div className="mt-1.5 flex flex-wrap gap-1">
-                    <Chip tone="blue">{itemCount(g.collection_id)} ítems</Chip>
+                    <Chip tone="blue">{questionCount(g)} {questionCount(g) === 1 ? "pregunta" : "preguntas"}</Chip>
                     {course && <Chip>{String(course.name).split("·")[1]?.trim() ?? String(course.name)}</Chip>}
                     {days !== null && <Chip tone="mist">Usado hace {days === 0 ? "hoy" : `${days} días`}</Chip>}
                   </div>
@@ -133,7 +162,8 @@ export default function JuegosPage({ navigate }: PageProps) {
                       title={playable ? undefined : "Este juego se completa en la capa 2"}
                       onClick={() => {
                         db.update("games", g.id, { last_used_at: new Date().toISOString() }).catch(() => undefined);
-                        navigate(`modo-clase?game=${g.id}`);
+                        if (runnable) setPlaying(g);
+                        else navigate(`modo-clase?game=${g.id}`);
                       }}
                     >
                       Jugar
@@ -144,6 +174,9 @@ export default function JuegosPage({ navigate }: PageProps) {
             );
           })}
         </div>
+      )}
+
+      </>
       )}
 
       {editing && (
@@ -181,6 +214,7 @@ export default function JuegosPage({ navigate }: PageProps) {
 function GameEditor({ game, onClose, onDelete, onError }: { game: Row | null; onClose: () => void; onDelete: (g: Row) => void; onError: (m: string | null) => void }) {
   const courses = useTable("courses");
   const collections = useTable("collections");
+  const [saved, setSaved] = useState<Row | null>(game);
   const [name, setName] = useState(game ? String(game.name) : "");
   const [type, setType] = useState(game ? String(game.game_type) : "trivia");
   const [collectionId, setCollectionId] = useState(game?.collection_id ? String(game.collection_id) : "");
@@ -190,6 +224,7 @@ function GameEditor({ game, onClose, onDelete, onError }: { game: Row | null; on
   const [minutes, setMinutes] = useState(String(Math.round((config.timerSecs ?? 0) / 60)));
   const [saving, setSaving] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const save = async () => {
     if (!name.trim()) {
@@ -207,9 +242,14 @@ function GameEditor({ game, onClose, onDelete, onError }: { game: Row | null; on
         favorite: toFlag(favorite),
         config: JSON.stringify({ timerSecs: Math.max(0, Math.round(Number(minutes) * 60)) || 0 }),
       };
-      if (game) await db.update("games", game.id, data);
-      else await db.create("games", data);
-      onClose();
+      if (saved) {
+        await db.update("games", saved.id, data);
+        onClose();
+      } else {
+        const row = await db.create("games", data);
+        setSaved(row);
+        setNotice("Juego guardado. Ahora agregá sus preguntas abajo.");
+      }
     } catch (e) {
       setLocalError(errorText(e));
     } finally {
@@ -221,45 +261,36 @@ function GameEditor({ game, onClose, onDelete, onError }: { game: Row | null; on
   return (
     <Modal
       open
-      title={game ? "Editar juego" : "Nuevo juego"}
+      title={saved ? "Editar juego" : "Nuevo juego"}
       onClose={onClose}
       footer={
         <>
-          {game && (
-            <Button variant="danger" icon={<Trash2 size={13} />} onClick={() => onDelete(game)}>
+          {saved && (
+            <Button variant="danger" icon={<Trash2 size={13} />} onClick={() => onDelete(saved)}>
               Eliminar
             </Button>
           )}
           <Button variant="secondary" onClick={onClose}>
-            Cancelar
+            {saved ? "Cerrar" : "Cancelar"}
           </Button>
           <Button variant="primary" onClick={save} disabled={saving}>
-            Guardar
+            {saved ? "Guardar cambios" : "Guardar juego"}
           </Button>
         </>
       }
     >
       <ErrorNotice message={localError} />
+      {notice && <p className="rounded-xl bg-verde/10 px-3 py-2 text-[12px] text-verde">{notice}</p>}
       <Field label="Nombre">
         <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej.: Trivia · Present Perfect" />
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Tipo de juego">
-          <Select value={type} onChange={(e) => setType(e.target.value)}>
+          <Select value={type} onChange={(e) => setType(e.target.value)} disabled={saved !== null}>
             {GAME_TYPES.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.label}
                 {t.playable ? "" : " (en desarrollo)"}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Colección de ítems">
-          <Select value={collectionId} onChange={(e) => setCollectionId(e.target.value)}>
-            <option value="">Sin colección</option>
-            {collections.rows.map((c) => (
-              <option key={c.id} value={c.id}>
-                {String(c.name)}
               </option>
             ))}
           </Select>
@@ -276,7 +307,17 @@ function GameEditor({ game, onClose, onDelete, onError }: { game: Row | null; on
               ))}
           </Select>
         </Field>
-        <Field label="Tiempo total (minutos, 0 = sin límite)">
+        <Field label="Colección de preguntas" hint="Se crea sola al agregar la primera pregunta.">
+          <Select value={collectionId} onChange={(e) => setCollectionId(e.target.value)}>
+            <option value="">Sin colección</option>
+            {collections.rows.map((c) => (
+              <option key={c.id} value={c.id}>
+                {String(c.name)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Tiempo (min)" hint="0 = sin límite">
           <TextInput type="number" min={0} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
         </Field>
       </div>
@@ -284,6 +325,11 @@ function GameEditor({ game, onClose, onDelete, onError }: { game: Row | null; on
         Marcar como favorito
         <Toggle checked={favorite} onChange={setFavorite} label="Marcar como favorito" />
       </div>
+      {saved ? (
+        <GameQuestions game={saved} onError={setLocalError} onCollection={(id) => setCollectionId(id)} />
+      ) : (
+        <p className="text-[12px] text-slate-text">Guardá el juego para poder agregar sus preguntas.</p>
+      )}
     </Modal>
   );
 }

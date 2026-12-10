@@ -1,5 +1,7 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { GraduationCap, Maximize, Play, Search, Sparkles, SlidersHorizontal, SunMoon } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { GraduationCap, Minimize2, Maximize2, Minus, Play, Search, Sparkles, SlidersHorizontal, SunMoon, X } from "lucide-react";
+import { closeWindow, isFullscreen, minimizeWindow, toggleFullscreen } from "../lib/window";
+import { isTauri } from "../lib/backend";
 import { NAV_MODULES } from "./modules";
 import type { PageId } from "./routes";
 
@@ -8,11 +10,10 @@ interface Props {
   visible: PageId[];
   onNavigate: (to: string) => void;
   onSearch: () => void;
-  onFullscreen: () => void;
 }
 
 /** Barra fija de píldora con vidrio líquido (sección 19.3). El módulo activo lleva una gota que se desplaza. */
-export function NavBar({ page, visible, onNavigate, onSearch, onFullscreen }: Props) {
+export function NavBar({ page, visible, onNavigate, onSearch }: Props) {
   const modules = NAV_MODULES.filter((m) => visible.includes(m.id));
   const refs = useRef(new Map<PageId, HTMLButtonElement>());
   const group = useRef<HTMLDivElement>(null);
@@ -38,6 +39,7 @@ export function NavBar({ page, visible, onNavigate, onSearch, onFullscreen }: Pr
   return (
     <nav
       aria-label="Navegación principal"
+      data-tauri-drag-region
       className="glass-nav fixed inset-x-3 top-3 z-40 mx-auto flex h-12 max-w-[1440px] items-center justify-between gap-2 px-2"
     >
       <button
@@ -83,15 +85,13 @@ export function NavBar({ page, visible, onNavigate, onSearch, onFullscreen }: Pr
         <IconButton label="Asistente IA" tone="bg-violeta text-white shadow-sm" active={page === "asistente"} onClick={() => onNavigate("asistente")}>
           <Sparkles size={15} strokeWidth={2} />
         </IconButton>
-        <IconButton label="Pantalla completa (F11)" onClick={onFullscreen}>
-          <Maximize size={15} strokeWidth={2} />
-        </IconButton>
         <IconButton label="Cambio de tema: capa 3" disabled>
           <SunMoon size={15} strokeWidth={2} />
         </IconButton>
         <IconButton label="Configuración" active={page === "configuracion"} onClick={() => onNavigate("configuracion")}>
           <SlidersHorizontal size={15} strokeWidth={2} />
         </IconButton>
+        <WindowControls />
       </div>
     </nav>
   );
@@ -162,5 +162,30 @@ function IconButton({
     >
       {children}
     </button>
+  );
+}
+
+/** Minimizar, pasar a ventana o pantalla completa, y cerrar. Solo aparecen en la app de escritorio. */
+function WindowControls() {
+  const [full, setFull] = useState(true);
+  useEffect(() => {
+    isFullscreen().then(setFull).catch(() => undefined);
+  }, []);
+  if (!isTauri()) return null;
+  return (
+    <span className="ml-1 flex items-center gap-0.5 border-l border-mist pl-1.5">
+      <IconButton label="Minimizar" onClick={() => void minimizeWindow()}>
+        <Minus size={15} strokeWidth={2} />
+      </IconButton>
+      <IconButton
+        label={full ? "Salir de pantalla completa" : "Pantalla completa"}
+        onClick={() => void toggleFullscreen().then(setFull).catch(() => undefined)}
+      >
+        {full ? <Minimize2 size={14} strokeWidth={2} /> : <Maximize2 size={14} strokeWidth={2} />}
+      </IconButton>
+      <IconButton label="Cerrar" tone="text-slate-text hover:bg-rosa hover:text-white" onClick={() => void closeWindow()}>
+        <X size={15} strokeWidth={2} />
+      </IconButton>
+    </span>
   );
 }

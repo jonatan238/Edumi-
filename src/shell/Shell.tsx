@@ -82,9 +82,8 @@ export default function Shell() {
           visible={settings.visibleModules}
           onNavigate={route.navigate}
           onSearch={() => setSearchOpen(true)}
-          onFullscreen={() => void toggleFullscreen().catch((err) => setNotice(errorText(err)))}
         />
-        <main className="mx-auto max-w-[1440px] px-4 pb-8 pt-20">
+        <main className="mx-auto flex min-h-[calc(100vh-1rem)] max-w-[1440px] flex-col px-4 pb-6 pt-[4.75rem] [&>*:last-child]:flex-1">
           {notice && <div className="mb-3"><ErrorNotice message={notice} /></div>}
           <Page params={route.params} navigate={route.navigate} page={route.page} />
         </main>

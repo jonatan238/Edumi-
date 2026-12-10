@@ -17,14 +17,17 @@ export const ITEM_FIELDS: Record<ItemType, { key: string; label: string; require
     { key: "enunciado", label: "Enunciado", required: true, multiline: true },
     { key: "respuesta_correcta", label: "Respuesta correcta", required: true },
     { key: "opciones_incorrectas", label: "Opciones incorrectas", multiline: true, hint: "Una por línea. La trivia usa hasta 3." },
+    { key: "categoria", label: "Categoría", hint: "Para Jeopardy: nombre de la columna. Ej.: Past tense" },
     { key: "explicacion", label: "Explicación", multiline: true },
   ],
   afirmacion: [
     { key: "texto", label: "Afirmación", required: true, multiline: true },
+    { key: "valor", label: "Es", hint: "verdadero o falso. Para Verdadero o falso." },
     { key: "explicacion", label: "Explicación", multiline: true },
   ],
   oracion: [
     { key: "texto", label: "Oración", required: true, multiline: true, hint: "Para huecos, poné la respuesta entre corchetes: She [has been] living here." },
+    { key: "version_error", label: "Versión con error", hint: "Opcional. Para Detectar errores: la misma oración con un error." },
     { key: "explicacion", label: "Explicación", multiline: true },
   ],
   par: [

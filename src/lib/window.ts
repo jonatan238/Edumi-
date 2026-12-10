@@ -22,3 +22,17 @@ export async function toggleFullscreen(): Promise<boolean> {
   }
   return next;
 }
+
+/** Minimiza la ventana (botón de la barra). */
+export async function minimizeWindow(): Promise<void> {
+  if (!isTauri()) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  await getCurrentWindow().minimize();
+}
+
+/** Cierra la aplicación desde el botón de la barra. */
+export async function closeWindow(): Promise<void> {
+  if (!isTauri()) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  await getCurrentWindow().close();
+}

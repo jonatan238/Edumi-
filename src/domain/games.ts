@@ -1,6 +1,6 @@
 /**
  * Preguntas de los juegos de opción múltiple (sección 4.1). Cada tipo toma su contenido del modelo compartido (sección 9).
- * Los juegos que no son de opción múltiple (ordenar, memory, ahorcado, taboo, jeopardy, escape room) aún no tienen motor.
+ * Los juegos de opción múltiple se juegan en Modo clase. Memory, ahorcado, ordenar, taboo y jeopardy tienen su pantalla en Juegos.
  */
 
 import type { Choice, GameSetup, Question } from "./types";

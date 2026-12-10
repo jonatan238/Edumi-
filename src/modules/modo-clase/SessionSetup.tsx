@@ -165,7 +165,7 @@ export function SessionSetup({ initialGameId, navigate }: Props) {
                 </div>
                 <p className="mt-2 text-xs text-slate-text">Con un solo equipo, la trivia es individual.</p>
               </div>
-              <Field label="Tiempo total (minutos, 0 = sin límite)" className="max-w-[220px]">
+              <Field label="Tiempo (min)" hint="0 = sin límite" className="max-w-[220px]">
                 <TextInput type="number" min={0} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
               </Field>
               <div className="flex flex-wrap items-center gap-3">
