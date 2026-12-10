@@ -66,7 +66,7 @@ export default function CursosPage({ params, navigate }: PageProps) {
         subtitle={`${active.length} cursos activos · ${archived.length} archivados. Los alumnos de cada curso son los que usa la Ruleta.`}
         actions={
           <>
-            <Button variant="secondary" icon={<Plus size={14} />} onClick={createCourse}>
+            <Button variant="secondary" icon={<Plus size={14} />} onClick={createCourse} data-tutorial="cursos-nuevo">
               Nuevo curso
             </Button>
           </>
@@ -75,7 +75,7 @@ export default function CursosPage({ params, navigate }: PageProps) {
       <ErrorNotice message={error} />
 
       <div className="mt-3 grid gap-4 xl:grid-cols-[230px_1fr]">
-        <div className="space-y-2">
+        <div className="space-y-2" data-tutorial="cursos-lista">
           {visible.length === 0 && <Empty>{showArchived ? "No hay cursos archivados." : "Todavía no hay cursos. Creá el primero."}</Empty>}
           {visible.map((c) => (
             <CourseCard key={c.id} course={c} selected={c.id === selectedId} onSelect={() => setSelectedId(c.id)} />

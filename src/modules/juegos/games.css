@@ -1,0 +1,214 @@
+/* Estilos de la sección Juegos: tarjetas pastel con inclinación, fondos animados,
+   memory con volteo y ahorcado con movimiento. */
+
+/* ---------- Fondo animado (tarjetas y pantalla de juego) ---------- */
+
+.game-surface {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.game-blob {
+  position: absolute;
+  z-index: -1;
+  width: 55%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(34px);
+  opacity: 0.6;
+  pointer-events: none;
+  animation: game-float-a 14s ease-in-out infinite alternate;
+}
+
+.game-blob--2 {
+  animation-name: game-float-b;
+  animation-duration: 18s;
+}
+
+@keyframes game-float-a {
+  from {
+    transform: translate(-12%, -8%) scale(1);
+  }
+  to {
+    transform: translate(18%, 14%) scale(1.15);
+  }
+}
+
+@keyframes game-float-b {
+  from {
+    transform: translate(20%, 16%) scale(1.1);
+  }
+  to {
+    transform: translate(-14%, -10%) scale(0.9);
+  }
+}
+
+/* ---------- Tarjetas de la lista ---------- */
+
+.game-card {
+  transition:
+    transform 0.5s var(--ease-liquid),
+    box-shadow 0.4s var(--ease-liquid);
+  transform-style: preserve-3d;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .game-card:hover {
+    transform: perspective(900px) rotateX(4deg) rotateY(-6deg) translateY(-3px);
+    box-shadow: 0 22px 40px -24px rgba(30, 41, 59, 0.35);
+  }
+  .game-card:hover .game-icon {
+    transform: rotate(360deg);
+  }
+}
+
+.game-icon {
+  transition: transform 0.8s var(--ease-liquid);
+}
+
+/* ---------- Memory: cartas que giran ---------- */
+
+.flip-card {
+  perspective: 800px;
+  width: 100%;
+  height: 6rem;
+  background: transparent;
+  padding: 0;
+}
+
+.flip-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s var(--ease-liquid);
+}
+
+.flip-card-inner.is-open {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
+  border-radius: 16px;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-front {
+  color: #ffffff;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.45), transparent 45%),
+    var(--flip-solid, #8b5cf6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.flip-front span {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  opacity: 0.9;
+}
+
+.flip-back {
+  transform: rotateY(180deg);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--flip-ink, #1e293b);
+  box-shadow: inset 0 0 0 2px var(--flip-pastel, #ede9fe);
+}
+
+.flip-back.is-matched {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+/* ---------- Ahorcado: el personaje se arma parte por parte ---------- */
+
+.hang-part {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: hang-draw 0.55s var(--ease-liquid) both;
+}
+
+@keyframes hang-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.hang-sway {
+  transform-box: view-box;
+  transform-origin: 150px 20px;
+  animation: hang-sway 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes hang-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+.hang-arm {
+  transform-box: view-box;
+  transform-origin: 150px 108px;
+  animation: hang-wiggle 1.6s ease-in-out infinite alternate;
+}
+
+.hang-arm--right {
+  animation-delay: -0.8s;
+}
+
+@keyframes hang-wiggle {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+
+.hang-head {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hang-bob 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes hang-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+/* Con «reducir movimiento» activado, las piezas aparecen sin moverse. */
+@media (prefers-reduced-motion: reduce) {
+  .game-blob,
+  .hang-sway,
+  .hang-arm,
+  .hang-head {
+    animation: none;
+  }
+  .flip-card-inner,
+  .game-card,
+  .game-icon {
+    transition: none;
+  }
+  .hang-part {
+    animation: none;
+  }
+}

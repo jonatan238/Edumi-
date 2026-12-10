@@ -95,10 +95,10 @@ export default function PlanificadorPage({ params }: PageProps) {
     <>
       <PageHeader title="Planificador" subtitle="Tocá un día para agregar un evento, o un evento para editarlo" actions={
         <>
-          <Button variant="secondary" onClick={() => setTemplatesOpen(true)}>
+          <Button variant="secondary" onClick={() => setTemplatesOpen(true)} data-tutorial="plan-plantillas">
             Plantillas
           </Button>
-          <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditing({ open: true, event: null })}>
+          <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditing({ open: true, event: null })} data-tutorial="plan-nuevo-evento">
             Nuevo evento
           </Button>
         </>
@@ -126,7 +126,7 @@ export default function PlanificadorPage({ params }: PageProps) {
               <span key={name}>{name}</span>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="grid grid-cols-7 gap-1.5" data-tutorial="plan-calendario">
             {gridDays.slice(0, weeks * 7).map((day) => {
               const inMonth = day.getMonth() === month;
               const isToday = day.toDateString() === todayKey;
@@ -180,7 +180,7 @@ export default function PlanificadorPage({ params }: PageProps) {
                 <span className="section-label">Planificaciones</span>
                 <p className="mt-0.5 text-[12px] text-slate-text">Cada una es el plan de una clase: objetivos, contenidos y actividades con sus tiempos.</p>
               </div>
-              <Button variant="soft" className="h-8" icon={<Plus size={14} />} onClick={createPlan}>
+              <Button variant="soft" className="h-8" icon={<Plus size={14} />} onClick={createPlan} data-tutorial="plan-nueva">
                 Nueva planificación
               </Button>
             </div>

@@ -8,9 +8,10 @@ import type { PageProps } from "../../shell/types";
 import { QUESTION_SPECS } from "../../domain/game-questions";
 import { GameQuestions } from "./GameQuestions";
 import { GameRunner, type Member } from "./GameRunner";
+import { themeOf } from "./gameTheme";
 
 const RUNNER_KINDS = ["memory", "ahorcado", "ordenar_oraciones", "taboo", "jeopardy"];
-import { Button, Card, Chip, ConfirmDialog, Empty, ErrorNotice, Field, Modal, PageHeader, Select, Tabs, TextInput, Toggle } from "../../ui";
+import { Button, ConfirmDialog, Empty, ErrorNotice, Field, Modal, PageHeader, Select, Tabs, TextInput, Toggle } from "../../ui";
 
 interface GameType {
   id: string;
@@ -117,30 +118,37 @@ export default function JuegosPage({ navigate }: PageProps) {
       {visible.length === 0 ? (
         <Empty>No hay juegos de este tipo. Creá uno con «Nuevo juego».</Empty>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid content-start items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((g) => {
             const type = typeOf(String(g.game_type));
+            const theme = themeOf(String(g.game_type));
             const runnable = RUNNER_KINDS.includes(String(g.game_type));
             const playable = type.playable && (runnable || isPlayableKind(String(g.game_type)));
             const course = courses.rows.find((c) => c.id === g.course_id);
             const days = g.last_used_at ? Math.max(0, Math.round((Date.now() - new Date(String(g.last_used_at)).getTime()) / 86400000)) : null;
+            const pill = "rounded-full bg-white/75 px-2.5 py-0.5 text-[12px] font-medium";
             return (
-              <Card key={g.id} hover className="flex flex-col gap-3">
-                <div className="flex items-start justify-between">
-                  <span className={`grid h-9 w-9 place-items-center rounded-xl ${type.tone}`}>
+              <article
+                key={g.id}
+                className="game-card game-surface flex flex-col gap-3 self-start rounded-[22px] border border-white/90 p-4 shadow-[0_12px_28px_-22px_rgba(30,41,59,0.4)]"
+                style={{ background: `linear-gradient(150deg, ${theme.pastel}, #ffffff 95%)` }}
+              >
+                <span className="game-blob" style={{ background: theme.blob1, top: "-45%", right: "-18%", width: "55%" }} aria-hidden />
+                <div className="relative flex items-start justify-between">
+                  <span className="game-icon grid h-9 w-9 place-items-center rounded-xl text-white shadow-sm" style={{ background: theme.solid }}>
                     <Play size={15} />
                   </span>
-                  <Chip>{type.label}</Chip>
+                  <span className={pill} style={{ color: theme.ink }}>{type.label}</span>
                 </div>
-                <div>
-                  <div className="font-display text-[15px] font-semibold leading-tight">{String(g.name)}</div>
+                <div className="relative">
+                  <div className="font-display text-[15px] font-semibold leading-tight" style={{ color: theme.ink }}>{String(g.name)}</div>
                   <div className="mt-1.5 flex flex-wrap gap-1">
-                    <Chip tone="blue">{questionCount(g)} {questionCount(g) === 1 ? "pregunta" : "preguntas"}</Chip>
-                    {course && <Chip>{String(course.name).split("·")[1]?.trim() ?? String(course.name)}</Chip>}
-                    {days !== null && <Chip tone="mist">Usado hace {days === 0 ? "hoy" : `${days} días`}</Chip>}
+                    <span className={pill} style={{ color: theme.ink }}>{questionCount(g)} {questionCount(g) === 1 ? "pregunta" : "preguntas"}</span>
+                    {course && <span className={pill} style={{ color: theme.ink }}>{String(course.name).split("·")[1]?.trim() ?? String(course.name)}</span>}
+                    {days !== null && <span className={pill} style={{ color: theme.ink }}>Usado hace {days === 0 ? "hoy" : `${days} días`}</span>}
                   </div>
                 </div>
-                <div className="mt-auto flex items-center justify-between gap-2">
+                <div className="relative mt-auto flex items-center justify-between gap-2">
                   <button
                     type="button"
                     aria-label={bool(g.favorite) ? "Quitar de favoritos" : "Marcar como favorito"}
@@ -170,7 +178,7 @@ export default function JuegosPage({ navigate }: PageProps) {
                     </Button>
                   </div>
                 </div>
-              </Card>
+              </article>
             );
           })}
         </div>

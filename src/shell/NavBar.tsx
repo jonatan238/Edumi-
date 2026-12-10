@@ -43,9 +43,11 @@ function NavBubble({
   title,
   className = "",
   drag = false,
+  tutorial,
   children,
 }: {
   as?: "div" | "nav";
+  tutorial?: string;
   label?: string;
   title?: string;
   className?: string;
@@ -66,6 +68,7 @@ function NavBubble({
       <Tag
         aria-label={label}
         title={title}
+        data-tutorial={tutorial}
         data-tauri-drag-region={drag ? true : undefined}
         onPointerLeave={api.leave}
         onClickCapture={api.leave /* al hacer clic el ítem puede cambiar de tamaño: se quita la gota */}
@@ -115,7 +118,7 @@ export function NavBar({ page, visible, onNavigate, onSearch }: Props) {
         <BrandButton onClick={() => onNavigate("inicio")} />
       </NavBubble>
 
-      <NavBubble as="nav" label="Navegación principal" drag className="min-w-0 justify-self-center">
+      <NavBubble as="nav" label="Navegación principal" drag tutorial="nav-barra" className="min-w-0 justify-self-center">
         {pill && <span className="nav-indicator" style={{ left: pill.left, width: pill.width }} aria-hidden />}
         {modules.map((m) => {
           const active = m.id === page;

@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { RotateCcw, Shuffle } from "lucide-react";
-import { Button, Card, Chip, Empty } from "../../ui";
+import { Button, Chip, Empty } from "../../ui";
 import { TEAM_PRESETS, shuffle } from "../../domain/trivia";
+import { GameThemeContext, themeOf, useGameTheme } from "./gameTheme";
+import "./games.css";
 
 export interface Member {
   id: string;
@@ -13,6 +15,14 @@ const pick = <T,>(list: T[]): T | null => (list.length ? list[Math.floor(Math.ra
 
 /** Juegos que se juegan en la pantalla del docente (Memory, Ahorcado, Ordenar, Taboo, Jeopardy). */
 export function GameRunner({ kind, members, title }: { kind: string; members: Member[]; title: string }) {
+  return (
+    <GameThemeContext.Provider value={themeOf(kind)}>
+      <GameScreen kind={kind} members={members} title={title} />
+    </GameThemeContext.Provider>
+  );
+}
+
+function GameScreen({ kind, members, title }: { kind: string; members: Member[]; title: string }) {
   if (kind === "memory") return <MemoryGame members={members} title={title} />;
   if (kind === "ahorcado") return <HangmanGame members={members} title={title} />;
   if (kind === "ordenar_oraciones") return <SentenceGame members={members} title={title} />;
@@ -21,15 +31,22 @@ export function GameRunner({ kind, members, title }: { kind: string; members: Me
   return <Empty>Este tipo de juego todavía no tiene una pantalla de juego.</Empty>;
 }
 
+/** Marco de cada juego: fondo pastel del juego con piezas de color que se mueven despacio. */
 function Frame({ title, children, actions }: { title: string; children: React.ReactNode; actions?: React.ReactNode }) {
+  const theme = useGameTheme();
   return (
-    <Card className="flex min-h-[520px] flex-col gap-4 p-6">
+    <section
+      className="game-surface flex min-h-[520px] flex-col gap-4 rounded-[22px] border border-white/90 p-6 shadow-[0_18px_40px_-28px_rgba(30,41,59,0.35)]"
+      style={{ background: `linear-gradient(150deg, ${theme.pastel}, #ffffff 90%)` }}
+    >
+      <span className="game-blob" style={{ background: theme.blob1, top: "-12%", left: "-8%" }} aria-hidden />
+      <span className="game-blob game-blob--2" style={{ background: theme.blob2, bottom: "-18%", right: "-8%" }} aria-hidden />
       <div className="flex items-center justify-between gap-3">
-        <div className="font-display text-lg font-semibold">{title}</div>
+        <div className="font-display text-lg font-semibold" style={{ color: theme.ink }}>{title}</div>
         <div className="flex gap-2">{actions}</div>
       </div>
       {children}
-    </Card>
+    </section>
   );
 }
 
@@ -44,6 +61,7 @@ function MemoryGame({ members, title }: { members: Member[]; title: string }) {
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matched, setMatched] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
+  const theme = useGameTheme();
 
   const cards = useMemo(() => {
     const set = shuffle(pairs.slice(0, 8), Math.random);
@@ -88,17 +106,23 @@ function MemoryGame({ members, title }: { members: Member[]; title: string }) {
       <div className="grid flex-1 grid-cols-4 content-center gap-3">
         {cards.map((c, i) => {
           const isOpen = flipped.includes(i) || matched.includes(c.pair);
+          const isMatched = matched.includes(c.pair);
           return (
             <button
               key={i}
               type="button"
               disabled={isOpen || flipped.length === 2}
               onClick={() => setFlipped((f) => [...f, i])}
-              className={`grid h-24 place-items-center rounded-2xl px-2 text-center text-sm font-semibold transition-all duration-300 ${
-                isOpen ? (matched.includes(c.pair) ? "bg-verde/20 text-tinta" : "bg-sky-hint text-tinta") : "glass text-slate-text hover:-translate-y-0.5"
-              }`}
+              aria-label={isOpen ? c.text : "Carta boca abajo"}
+              className="flip-card"
+              style={{ "--flip-solid": theme.solid, "--flip-pastel": theme.pastel, "--flip-ink": theme.ink } as CSSProperties}
             >
-              {isOpen ? c.text : "?"}
+              <span className={`flip-card-inner ${isOpen ? "is-open" : ""}`}>
+                <span className="flip-face flip-front">
+                  <span>?</span>
+                </span>
+                <span className={`flip-face flip-back ${isMatched ? "is-matched" : ""}`}>{c.text}</span>
+              </span>
             </button>
           );
         })}
@@ -158,6 +182,7 @@ function HangmanGame({ members, title }: { members: Member[]; title: string }) {
         <Chip tone="mist">Pista: {current.hint || "sin pista"}</Chip>
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-6">
+        <HangmanFigure wrong={wrong.length} lost={lost} />
         <div className="flex flex-wrap justify-center gap-2 font-display text-4xl font-semibold tracking-widest">
           {current.word.split("").map((l, i) => (
             <span key={i} className="w-9 border-b-2 border-tinta/40 text-center">
@@ -183,6 +208,60 @@ function HangmanGame({ members, title }: { members: Member[]; title: string }) {
         </div>
       </div>
     </Frame>
+  );
+}
+
+/**
+ * Personaje del ahorcado: cada error suma una pieza (cabeza, cuerpo, brazos, piernas).
+ * La soga se mece, la cabeza se mueve y los brazos se sacuden mientras sigue vivo.
+ */
+function HangmanFigure({ wrong, lost }: { wrong: number; lost: boolean }) {
+  const theme = useGameTheme();
+  const has = (n: number) => wrong >= n;
+  const figure = { stroke: theme.solid, strokeWidth: 7, strokeLinecap: "round" as const, fill: "none" };
+  return (
+    <svg viewBox="0 0 220 240" className="h-56 w-48" role="img" aria-label={`Ahorcado: ${wrong} de ${MAX_LIVES} errores`}>
+      <g stroke={theme.ink} strokeWidth={6} strokeLinecap="round" fill="none" opacity={0.8}>
+        <line x1="20" y1="226" x2="150" y2="226" />
+        <line x1="60" y1="226" x2="60" y2="20" />
+        <line x1="60" y1="20" x2="150" y2="20" />
+      </g>
+      <g className={lost ? undefined : "hang-sway"}>
+        <line x1="150" y1="20" x2="150" y2="50" stroke={theme.ink} strokeWidth={3} strokeLinecap="round" />
+        {has(1) && (
+          <g className="hang-head">
+            <circle className="hang-part" cx="150" cy="72" r="20" pathLength={1} {...figure} />
+            {lost ? (
+              <g stroke={theme.ink} strokeWidth={3} strokeLinecap="round">
+                <line x1="141" y1="63" x2="149" y2="71" />
+                <line x1="149" y1="63" x2="141" y2="71" />
+                <line x1="151" y1="63" x2="159" y2="71" />
+                <line x1="159" y1="63" x2="151" y2="71" />
+                <path d="M141 84 Q150 78 159 84" />
+              </g>
+            ) : (
+              <g fill={theme.ink}>
+                <circle cx="144" cy="68" r="2.5" />
+                <circle cx="156" cy="68" r="2.5" />
+              </g>
+            )}
+          </g>
+        )}
+        {has(2) && <line className="hang-part" x1="150" y1="92" x2="150" y2="150" pathLength={1} {...figure} />}
+        {has(3) && (
+          <g className="hang-arm">
+            <line className="hang-part" x1="150" y1="108" x2="126" y2="132" pathLength={1} {...figure} />
+          </g>
+        )}
+        {has(4) && (
+          <g className="hang-arm hang-arm--right">
+            <line className="hang-part" x1="150" y1="108" x2="174" y2="132" pathLength={1} {...figure} />
+          </g>
+        )}
+        {has(5) && <line className="hang-part" x1="150" y1="150" x2="128" y2="194" pathLength={1} {...figure} />}
+        {has(6) && <line className="hang-part" x1="150" y1="150" x2="172" y2="194" pathLength={1} {...figure} />}
+      </g>
+    </svg>
   );
 }
 

@@ -32,8 +32,8 @@ export function Button({
   );
 }
 
-export function Card({ children, className = "", hover = false }: { children: ReactNode; className?: string; hover?: boolean }) {
-  return <section className={`glass min-w-0 p-4 ${hover ? "glass-hover" : ""} ${className}`}>{children}</section>;
+export function Card({ children, className = "", hover = false, tutorial }: { children: ReactNode; className?: string; hover?: boolean; tutorial?: string }) {
+  return <section data-tutorial={tutorial} className={`glass min-w-0 p-4 ${hover ? "glass-hover" : ""} ${className}`}>{children}</section>;
 }
 
 type Tone = "blue" | "mist" | "orange" | "green" | "violet" | "rose" | "tinta";

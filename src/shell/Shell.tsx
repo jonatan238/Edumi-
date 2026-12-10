@@ -9,6 +9,7 @@ import { purgeExpiredTrash } from "../lib/trash";
 import { errorText } from "../lib/db";
 import { toggleFullscreen } from "../lib/window";
 import { ErrorNotice, Modal } from "../ui";
+import { TutorialProvider, type TutorialEstado } from "./tutorial/TutorialProvider";
 import InicioPage from "../modules/inicio/InicioPage";
 import CursosPage from "../modules/cursos/CursosPage";
 import RuletaPage from "../modules/ruleta/RuletaPage";
@@ -76,8 +77,18 @@ export default function Shell() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Preferencias cargadas: si nunca se ofreció el tutorial, se muestra el aviso de primera apertura.
+  const loaded = Object.keys(settings.values).length > 0;
+  const estadoTutorial = loaded ? ((settings.values.tutorialEstado ?? "") as TutorialEstado) : null;
+
   const Page = PAGES[route.page];
   return (
+    <TutorialProvider
+      page={route.page}
+      navigate={route.navigate}
+      estado={estadoTutorial}
+      onEstado={(estado) => void settings.set("tutorialEstado", estado)}
+    >
     <>
       <div className="app-bg" aria-hidden>
         <span className="blob blob-a" />
@@ -111,6 +122,7 @@ export default function Shell() {
       </Modal>
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} onNavigate={route.navigate} />
     </>
+    </TutorialProvider>
   );
 }
 
