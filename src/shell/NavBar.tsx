@@ -68,6 +68,7 @@ function NavBubble({
         title={title}
         data-tauri-drag-region={drag ? true : undefined}
         onPointerLeave={api.leave}
+        onClickCapture={api.leave /* al hacer clic el ítem puede cambiar de tamaño: se quita la gota */}
         className={`glass-nav pointer-events-auto relative flex h-12 items-center gap-0.5 px-2 ${className}`}
       >
         {children}
