@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { GraduationCap, Minimize2, Maximize2, Minus, Play, Search, Sparkles, SlidersHorizontal, SunMoon, X } from "lucide-react";
+import { GraduationCap, Minimize2, Maximize2, Minus, Play, RefreshCw, Search, Sparkles, SlidersHorizontal, SunMoon, X } from "lucide-react";
 import { closeWindow, isFullscreen, minimizeWindow, toggleFullscreen } from "../lib/window";
 import { isTauri } from "../lib/backend";
+import { checkForUpdate, installPendingUpdate } from "../lib/updates";
 import { NAV_MODULES } from "./modules";
 import type { PageId } from "./routes";
 
@@ -37,10 +38,11 @@ export function NavBar({ page, visible, onNavigate, onSearch }: Props) {
   }, [page, modules.length]);
 
   return (
+    <>
     <nav
       aria-label="Navegación principal"
       data-tauri-drag-region
-      className="glass-nav fixed inset-x-3 top-3 z-40 mx-auto flex h-12 max-w-[1440px] items-center justify-between gap-2 px-2"
+      className="glass-nav fixed left-3 right-[11.5rem] top-3 z-40 flex h-12 items-center justify-between gap-2 px-2"
     >
       <button
         type="button"
@@ -91,9 +93,11 @@ export function NavBar({ page, visible, onNavigate, onSearch }: Props) {
         <IconButton label="Configuración" active={page === "configuracion"} onClick={() => onNavigate("configuracion")}>
           <SlidersHorizontal size={15} strokeWidth={2} />
         </IconButton>
-        <WindowControls />
+        <QuickUpdate />
       </div>
     </nav>
+    <WindowBubble />
+    </>
   );
 }
 
@@ -165,27 +169,85 @@ function IconButton({
   );
 }
 
-/** Minimizar, pasar a ventana o pantalla completa, y cerrar. Solo aparecen en la app de escritorio. */
-function WindowControls() {
+type UpdateState = "idle" | "checking" | "available" | "installing" | "latest" | "error";
+
+/**
+ * Actualización rápida desde la barra: busca una versión nueva y, si la hay, la instala con un clic.
+ * Solo aparece en la app de escritorio.
+ */
+function QuickUpdate() {
+  const [state, setState] = useState<UpdateState>("idle");
+  const [version, setVersion] = useState<string | null>(null);
+  if (!isTauri()) return null;
+
+  const run = async () => {
+    if (state === "checking" || state === "installing") return;
+    if (state === "available") {
+      setState("installing");
+      try {
+        await installPendingUpdate();
+      } catch {
+        setState("error");
+      }
+      return;
+    }
+    setState("checking");
+    try {
+      const status = await checkForUpdate();
+      setVersion(status.version ?? null);
+      setState(status.available ? "available" : "latest");
+    } catch {
+      setState("error");
+    }
+  };
+
+  const labels: Record<UpdateState, string> = {
+    idle: "Buscar actualizaciones",
+    checking: "Buscando actualizaciones…",
+    available: `Instalar la versión ${version ?? "nueva"}`,
+    installing: "Instalando la actualización…",
+    latest: "Estás al día · buscar de nuevo",
+    error: "No se pudo buscar · reintentar",
+  };
+  const busy = state === "checking" || state === "installing";
+
+  return (
+    <IconButton
+      label={labels[state]}
+      tone={state === "available" ? "bg-verde text-white shadow-sm" : undefined}
+      onClick={() => void run()}
+    >
+      <RefreshCw size={15} strokeWidth={2} className={busy ? "animate-spin" : undefined} />
+    </IconButton>
+  );
+}
+
+/** Burbuja aparte arriba a la derecha: minimizar, pantalla completa y cerrar. Solo aparece en la app de escritorio. */
+function WindowBubble() {
   const [full, setFull] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     isFullscreen().then(setFull).catch(() => undefined);
   }, []);
   if (!isTauri()) return null;
+  const run = (action: () => Promise<unknown>) => {
+    setError(null);
+    action().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  };
   return (
-    <span className="ml-1 flex items-center gap-0.5 border-l border-mist pl-1.5">
-      <IconButton label="Minimizar" onClick={() => void minimizeWindow()}>
+    <div className="glass-nav fixed right-3 top-3 z-40 flex h-12 items-center gap-0.5 px-2" title={error ?? undefined}>
+      <IconButton label="Minimizar" onClick={() => run(minimizeWindow)}>
         <Minus size={15} strokeWidth={2} />
       </IconButton>
       <IconButton
         label={full ? "Salir de pantalla completa" : "Pantalla completa"}
-        onClick={() => void toggleFullscreen().then(setFull).catch(() => undefined)}
+        onClick={() => run(() => toggleFullscreen().then(setFull))}
       >
         {full ? <Minimize2 size={14} strokeWidth={2} /> : <Maximize2 size={14} strokeWidth={2} />}
       </IconButton>
-      <IconButton label="Cerrar" tone="text-slate-text hover:bg-rosa hover:text-white" onClick={() => void closeWindow()}>
+      <IconButton label="Cerrar" tone="text-slate-text hover:bg-rosa hover:text-white" onClick={() => run(closeWindow)}>
         <X size={15} strokeWidth={2} />
       </IconButton>
-    </span>
+    </div>
   );
 }

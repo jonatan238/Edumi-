@@ -35,8 +35,9 @@ export function useTimerMs(timer: TimerView | undefined): number {
     return () => window.clearInterval(id);
   }, [running]);
   if (!timer) return 0;
-  if (!timer.running) return timer.remainingMs;
-  return Math.max(0, timer.remainingMs - (now - timer.snapshotAt));
+  const elapsed = timer.running ? now - timer.snapshotAt : 0;
+  if (timer.stopwatch) return timer.remainingMs + Math.max(0, elapsed);
+  return Math.max(0, timer.remainingMs - elapsed);
 }
 
 export function sendCommand(command: SessionCommand): Promise<void> {

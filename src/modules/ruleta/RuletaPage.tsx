@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowRightLeft, RotateCcw, Shuffle, UserX, Users } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { ArrowRightLeft, Maximize2, RotateCcw, Shuffle, UserX, Users, X } from "lucide-react";
 import { db, errorText, type Row } from "../../lib/db";
 import { bool, parseJson, toFlag } from "../../lib/format";
 import { useLinks, useTable } from "../../lib/hooks";
@@ -14,6 +15,15 @@ type Mode = "alumnos" | "preguntas" | "sorteos" | "equipos" | "letras";
 const SPIN_MS = 2800;
 const TEAM_COLORS = ["#F43F5E", "#3B82F6", "#10B981", "#8B5CF6", "#F97316", "#EC4899", "#06B6D4", "#64748B"];
 const LETTERS = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("");
+
+/** Qué hace cada pestaña, para no tener que adivinarlo. */
+const MODE_HINT: Record<Mode, string> = {
+  alumnos: "Girá la rueda para elegir un alumno al azar. Los que ya salieron quedan marcados. Para proyectarla, usá «Pantalla grande».",
+  preguntas: "Sacá una pregunta al azar de tus preguntas guardadas, útil para repasar en clase.",
+  sorteos: "Elegí ganadores de un sorteo entre los alumnos del curso.",
+  equipos: "Armá equipos al azar. Después podés llevarlos a Modo clase para llevar el marcador.",
+  letras: "Sorteá una letra o un número al azar.",
+};
 
 /** Ruleta: alumnos, preguntas, sorteos, equipos y letras/números (sección 3.2). */
 export default function RuletaPage({ params, navigate }: PageProps) {
@@ -58,6 +68,7 @@ export default function RuletaPage({ params, navigate }: PageProps) {
           ]}
         />
       </div>
+      <p className="mb-3 text-[12px] text-slate-text">{MODE_HINT[mode]}</p>
       <ErrorNotice message={error} />
 
       {!course ? (
@@ -132,75 +143,15 @@ function AlumnosMode({ courseId, courseName, onError }: { courseId: string; cour
       .catch((e) => onError(errorText(e)));
   };
 
-  const size = 300;
-  const center = size / 2;
-  const radius = center - 6;
-  const slice = eligible.length > 0 ? 360 / eligible.length : 360;
-  const point = (deg: number) => {
-    const a = (deg * Math.PI) / 180;
-    return { x: center + radius * Math.sin(a), y: center - radius * Math.cos(a) };
-  };
-  const sectorPath = (i: number) => {
-    const start = point(i * slice);
-    const end = point((i + 1) * slice);
-    const large = slice > 180 ? 1 : 0;
-    return `M ${center} ${center} L ${start.x} ${start.y} A ${radius} ${radius} 0 ${large} 1 ${end.x} ${end.y} Z`;
-  };
+  const [big, setBig] = useState(false);
+  const closeBig = useCallback(() => setBig(false), []);
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
       <Card className="flex min-h-[460px] flex-col items-center justify-center gap-4">
-        <div className="relative" style={{ width: size, height: size }}>
-          <div className="absolute left-1/2 -top-2 z-10 -translate-x-1/2 text-tinta" aria-hidden>
-            <svg width="20" height="16" viewBox="0 0 28 24">
-              <path d="M14 24 L0 0 L28 0 Z" fill="currentColor" />
-            </svg>
-          </div>
-          <svg
-            width={size}
-            height={size}
-            viewBox={`0 0 ${size} ${size}`}
-            role="img"
-            aria-label="Rueda de alumnos"
-            className="drop-shadow-sm"
-            style={{ transform: `rotate(${rotation}deg)`, transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(0.17, 0.67, 0.2, 1)` : "none" }}
-          >
-            {eligible.map((s, i) => {
-              const isDrawn = drawnValid.includes(s.id);
-              const fill = isDrawn ? "#CBD5E1" : "#BFDBFE";
-              const mid = (i + 0.5) * slice;
-              const anchor = point(mid);
-              const label = s.name.length > 16 ? `${s.name.slice(0, 15)}…` : s.name;
-              const fontSize = eligible.length > 14 ? 9 : eligible.length > 8 ? 11 : 13;
-              return (
-                <g key={s.id}>
-                  <path d={sectorPath(i)} fill={fill} stroke="#F8FAFC" strokeWidth={2} />
-                  <text
-                    transform={`translate(${anchor.x * 0.92 + center * 0.08} ${anchor.y * 0.92 + center * 0.08}) rotate(${mid - 90})`}
-                    textAnchor="end"
-                    dominantBaseline="middle"
-                    fontSize={fontSize}
-                    fontWeight={600}
-                    fill="#1E293B"
-                    style={{ pointerEvents: "none" }}
-                  >
-                    {label}
-                  </text>
-                </g>
-              );
-            })}
-            {eligible.length === 0 && <circle cx={center} cy={center} r={radius} fill="#E2E8F0" />}
-          </svg>
-          <button
-            type="button"
-            onClick={spin}
-            disabled={spinning || eligible.length === 0}
-            className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-slate-text text-[11px] font-bold tracking-wider text-white shadow-md transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
-          >
-            GIRAR
-          </button>
-        </div>
+        <Wheel size={300} items={eligible} drawnIds={drawnValid} rotation={rotation} spinning={spinning} disabled={spinning || eligible.length === 0} onSpin={spin} />
         <div className="text-center">
+
           <div className="section-label">Seleccionado</div>
           <div className="mt-1 font-display text-2xl font-semibold">{winner ? winner.name : "—"}</div>
           <div className="mt-1 text-[12px] text-slate-text">
@@ -214,8 +165,30 @@ function AlumnosMode({ courseId, courseName, onError }: { courseId: string; cour
           <Button variant="secondary" icon={<UserX size={13} />} onClick={excludeWinner} disabled={!winner}>
             Excluir
           </Button>
+          <Button variant="soft" icon={<Maximize2 size={13} />} onClick={() => setBig(true)} disabled={eligible.length === 0}>
+            Pantalla grande
+          </Button>
         </div>
+        <p className="max-w-xs text-center text-[11px] text-slate-text">
+          «Pantalla grande» muestra la rueda a todo el ancho para girarla frente a los alumnos. Se cierra con Esc.
+        </p>
         <ErrorNotice message={message} />
+        {big &&
+          createPortal(
+            <BigScreen
+              items={eligible}
+              drawnIds={drawnValid}
+              rotation={rotation}
+              spinning={spinning}
+              onSpin={spin}
+              winnerName={winner ? winner.name : null}
+              remaining={remaining.length}
+              total={eligible.length}
+              courseName={courseName}
+              onClose={closeBig}
+            />,
+            document.body,
+          )}
       </Card>
 
       <Card className="space-y-4">
@@ -249,6 +222,162 @@ function AlumnosMode({ courseId, courseName, onError }: { courseId: string; cour
           Reiniciar ronda
         </Button>
       </Card>
+    </div>
+  );
+}
+
+/** Rueda de alumnos. Se usa en la tarjeta y en la vista de pantalla grande. */
+function Wheel({
+  size,
+  items,
+  drawnIds,
+  rotation,
+  spinning,
+  disabled,
+  onSpin,
+  dark = false,
+}: {
+  size: number;
+  items: Participant[];
+  drawnIds: string[];
+  rotation: number;
+  spinning: boolean;
+  disabled: boolean;
+  onSpin: () => void;
+  dark?: boolean;
+}) {
+  const center = size / 2;
+  const radius = center - 6;
+  const scale = size / 300;
+  const slice = items.length > 0 ? 360 / items.length : 360;
+  const point = (deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return { x: center + radius * Math.sin(a), y: center - radius * Math.cos(a) };
+  };
+  const sectorPath = (i: number) => {
+    const start = point(i * slice);
+    const end = point((i + 1) * slice);
+    const large = slice > 180 ? 1 : 0;
+    return `M ${center} ${center} L ${start.x} ${start.y} A ${radius} ${radius} 0 ${large} 1 ${end.x} ${end.y} Z`;
+  };
+  const fontBase = items.length > 14 ? 9 : items.length > 8 ? 11 : 13;
+
+  return (
+    <div className="relative" style={{ width: size, height: size }}>
+      <div className={`absolute left-1/2 -top-2 z-10 -translate-x-1/2 ${dark ? "text-white" : "text-tinta"}`} aria-hidden>
+        <svg width={20 * scale} height={16 * scale} viewBox="0 0 28 24">
+          <path d="M14 24 L0 0 L28 0 Z" fill="currentColor" />
+        </svg>
+      </div>
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        role="img"
+        aria-label="Rueda de alumnos"
+        className="drop-shadow-sm"
+        style={{ transform: `rotate(${rotation}deg)`, transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(0.17, 0.67, 0.2, 1)` : "none" }}
+      >
+        {items.map((s, i) => {
+          const isDrawn = drawnIds.includes(s.id);
+          const fill = isDrawn ? "#CBD5E1" : "#BFDBFE";
+          const mid = (i + 0.5) * slice;
+          const anchor = point(mid);
+          const label = s.name.length > 16 ? `${s.name.slice(0, 15)}…` : s.name;
+          return (
+            <g key={s.id}>
+              {items.length === 1 ? (
+                <circle cx={center} cy={center} r={radius} fill={fill} stroke="#F8FAFC" strokeWidth={2} />
+              ) : (
+                <path d={sectorPath(i)} fill={fill} stroke="#F8FAFC" strokeWidth={2} />
+              )}
+              <text
+                transform={`translate(${anchor.x * 0.92 + center * 0.08} ${anchor.y * 0.92 + center * 0.08}) rotate(${mid - 90})`}
+                textAnchor="end"
+                dominantBaseline="middle"
+                fontSize={fontBase * scale}
+                fontWeight={600}
+                fill="#1E293B"
+                style={{ pointerEvents: "none" }}
+              >
+                {label}
+              </text>
+            </g>
+          );
+        })}
+        {items.length === 0 && <circle cx={center} cy={center} r={radius} fill="#E2E8F0" />}
+      </svg>
+      <button
+        type="button"
+        onClick={onSpin}
+        disabled={disabled}
+        style={{ width: size * 0.21, height: size * 0.21, fontSize: 11 * scale }}
+        className="absolute left-1/2 top-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-slate-text font-bold tracking-wider text-white shadow-md transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
+      >
+        GIRAR
+      </button>
+    </div>
+  );
+}
+
+/** Vista de pantalla grande para proyectar la ruleta frente a los alumnos. Esc o el botón la cierran. */
+function BigScreen({
+  items,
+  drawnIds,
+  rotation,
+  spinning,
+  onSpin,
+  winnerName,
+  remaining,
+  total,
+  courseName,
+  onClose,
+}: {
+  items: Participant[];
+  drawnIds: string[];
+  rotation: number;
+  spinning: boolean;
+  onSpin: () => void;
+  winnerName: string | null;
+  remaining: number;
+  total: number;
+  courseName: string;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const size = Math.round(Math.min(window.innerHeight * 0.74, window.innerWidth * 0.5));
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Ruleta en pantalla grande" className="fixed inset-0 z-[70] flex items-center justify-center gap-[5vw] bg-tinta p-[4vh] text-white">
+      <button
+        type="button"
+        onClick={onClose}
+        className="absolute right-4 top-4 flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25"
+      >
+        <X size={16} /> Cerrar (Esc)
+      </button>
+      <Wheel size={size} items={items} drawnIds={drawnIds} rotation={rotation} spinning={spinning} disabled={spinning || items.length === 0} onSpin={onSpin} dark />
+      <div className="max-w-[32vw] text-center">
+        <div className="text-[clamp(0.9rem,1.2vw,1.2rem)] uppercase tracking-widest text-sky-hint">Seleccionado</div>
+        <div className="mt-3 font-display text-[clamp(2.5rem,5vw,5.5rem)] font-semibold leading-tight">{winnerName ?? "—"}</div>
+        <div className="mt-4 text-[clamp(0.9rem,1.2vw,1.2rem)] text-white/70">
+          {courseName} · Quedan {remaining} de {total} en esta ronda
+        </div>
+        <button
+          type="button"
+          onClick={onSpin}
+          disabled={spinning || items.length === 0}
+          className="mt-8 rounded-full bg-naranja px-10 py-4 font-display text-[clamp(1.1rem,1.6vw,1.6rem)] font-semibold text-white shadow-lg transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
+        >
+          {spinning ? "Girando…" : "¡GIRAR!"}
+        </button>
+      </div>
     </div>
   );
 }

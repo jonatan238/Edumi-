@@ -16,7 +16,7 @@ export default function TraductoradoPage(_props: PageProps) {
   const [tab, setTab] = useState<Tab>("espacio");
   return (
     <>
-      <PageHeader title="Traductorado" subtitle="Espacio de trabajo · Inglés → Español" />
+      <PageHeader title="Traductorado" subtitle="Espacio de trabajo · Inglés → Español. Pegá un texto para traducirlo; las palabras del glosario se marcan solas." />
       <Tabs<Tab>
         value={tab}
         onChange={setTab}

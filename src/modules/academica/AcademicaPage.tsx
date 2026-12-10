@@ -61,7 +61,7 @@ export default function AcademicaPage(_props: PageProps) {
     <>
       <PageHeader
         title="Organización académica"
-        subtitle={`${monthName} · ${upcomingExams.length} exámenes próximos`}
+        subtitle={`${monthName} · ${upcomingExams.length} exámenes próximos. Acá ves los exámenes de tu facultad, ordenados por fecha.`}
         actions={
           <>
             <Button variant="secondary" onClick={() => setForm("materia")}>

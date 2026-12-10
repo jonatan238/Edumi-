@@ -32,7 +32,7 @@ export default function ConfiguracionPage(_props: PageProps) {
 
   return (
     <>
-      <PageHeader title="Configuración" subtitle="Preferencias, datos y conexiones" />
+      <PageHeader title="Configuración" subtitle="Preferencias, respaldos y actualizaciones. Los respaldos protegen tus datos; las actualizaciones llegan desde GitHub." />
       <ErrorNotice message={error ?? settings.error} />
       <div className="mt-4 grid gap-6 xl:grid-cols-[220px_1fr]">
         <Card className="space-y-1 p-3">
@@ -161,7 +161,7 @@ export default function ConfiguracionPage(_props: PageProps) {
           {section === "acerca" && (
             <div className="space-y-4 text-sm">
               <div className="font-display text-2xl font-semibold">Edumi</div>
-              <p className="text-slate-text">Versión 0.1.0 · Capa 2 en curso</p>
+              <p className="text-slate-text">Versión 0.1.2 · Capa 2 en curso</p>
               <p className="text-slate-text">
                 Esta versión incluye la base de datos, los 12 módulos con sus registros principales, la sesión de clase con proyector y la trivia.
                 Las funciones de la capa 2 (exportaciones, respaldos, IA, archivos administrados) están marcadas con «capa 2».
@@ -204,7 +204,7 @@ function UpdatesSection({ onError }: { onError: (m: string | null) => void }) {
   return (
     <div className="space-y-4 rounded-2xl bg-white/70 p-4 text-sm">
       <div className="section-label">Actualizaciones</div>
-      <p className="text-slate-text">La versión instalada es la 0.1.0. Las actualizaciones se publican en GitHub y se verifican con firma antes de instalarse.</p>
+      <p className="text-slate-text">La versión instalada es la 0.1.2. Las actualizaciones se publican en GitHub y se verifican con firma antes de instalarse.</p>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="secondary" onClick={check} disabled={busy}>
           Buscar actualizaciones

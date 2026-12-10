@@ -86,7 +86,7 @@ export default function JuegosPage({ navigate }: PageProps) {
     <>
       <PageHeader
         title="Juegos"
-        subtitle={`${games.rows.length} juegos guardados · ${favorites} favoritos`}
+        subtitle={`${games.rows.length} juegos guardados · ${favorites} favoritos. Elegí el tipo, agregá preguntas y después tocá Jugar.`}
         actions={
           <Button variant="primary" icon={<Plus size={14} />} onClick={() => setEditing("new")}>
             Nuevo juego

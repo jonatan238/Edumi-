@@ -97,10 +97,18 @@ struct Timer {
 }
 
 impl Timer {
+    /// Sin límite de tiempo (duración 0): funciona como cronómetro que suma.
+    fn is_stopwatch(&self) -> bool {
+        self.duration_ms == 0
+    }
+
+    /// Cuenta regresiva con límite; cronómetro (suma) sin límite.
     fn remaining_at(&self, now: u64) -> u64 {
-        match self.started_at_ms {
-            Some(started) => self.remaining_ms.saturating_sub(now.saturating_sub(started)),
-            None => self.remaining_ms,
+        let elapsed = self.started_at_ms.map_or(0, |started| now.saturating_sub(started));
+        if self.is_stopwatch() {
+            self.remaining_ms.saturating_add(elapsed)
+        } else {
+            self.remaining_ms.saturating_sub(elapsed)
         }
     }
 
@@ -233,7 +241,7 @@ impl Session {
                 }
             }
             Command::TimerStart => {
-                if self.timer.started_at_ms.is_none() && self.timer.remaining_ms > 0 {
+                if self.timer.started_at_ms.is_none() && (self.timer.is_stopwatch() || self.timer.remaining_ms > 0) {
                     self.timer.started_at_ms = Some(now);
                 }
             }
@@ -262,6 +270,7 @@ fn timer_json(timer: &Timer, now: u64) -> Value {
         "remainingMs": timer.remaining_at(now),
         "running": timer.started_at_ms.is_some(),
         "snapshotAt": now,
+        "stopwatch": timer.is_stopwatch(),
     })
 }
 
@@ -347,7 +356,7 @@ pub fn session_monitors(app: AppHandle) -> Result<Vec<MonitorInfo>, String> {
 }
 
 #[tauri::command]
-pub fn session_open_projector(app: AppHandle, monitor_index: usize) -> Result<(), String> {
+pub async fn session_open_projector(app: AppHandle, monitor_index: usize) -> Result<(), String> {
     let main = app
         .get_webview_window(MAIN)
         .ok_or_else(|| "No se encontró la ventana principal".to_string())?;
@@ -364,6 +373,8 @@ pub fn session_open_projector(app: AppHandle, monitor_index: usize) -> Result<()
         None => WebviewWindowBuilder::new(&app, PROJECTOR, WebviewUrl::App("index.html".into()))
             .title("Edumi · Proyector")
             .decorations(false)
+            // Color de la app: si la página tardara en cargar, no se ve una pantalla blanca.
+            .background_color(tauri::window::Color(248, 250, 252, 255))
             .inner_size(1280.0, 720.0)
             .build()
             .map_err(err)?,
@@ -383,7 +394,7 @@ pub fn session_open_projector(app: AppHandle, monitor_index: usize) -> Result<()
 }
 
 #[tauri::command]
-pub fn session_close_projector(app: AppHandle) -> Result<(), String> {
+pub async fn session_close_projector(app: AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(PROJECTOR) {
         window.close().map_err(err)?;
     }
@@ -516,6 +527,19 @@ mod tests {
         assert!(!s.board.revealed);
         s.apply(Command::Undo, 0).unwrap();
         assert_eq!(s.board.index, 0);
+    }
+
+    #[test]
+    fn stopwatch_starts_without_time_limit_and_counts_up() {
+        let mut s = sample();
+        s.apply(Command::TimerReset, 0).unwrap();
+        s.timer.duration_ms = 0;
+        s.timer.remaining_ms = 0;
+        s.apply(Command::TimerStart, 1_000).unwrap();
+        assert!(s.timer.started_at_ms.is_some());
+        assert_eq!(s.timer.remaining_at(4_000), 3_000);
+        s.apply(Command::TimerPause, 4_000).unwrap();
+        assert_eq!(s.timer.remaining_at(9_000), 3_000);
     }
 
     #[test]

@@ -22,7 +22,7 @@ const CATEGORY_TONE: Record<string, string> = {
   examen: "bg-rosa/15 text-tinta",
   personal: "bg-white text-tinta border border-mist",
 };
-const DAY_NAMES = ["Lun", "Mar", "Mié", "Jue", "Vie"];
+const DAY_NAMES = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 /** Planificador: semana de clases y eventos, y planificaciones con su constructor (sección 5.2). */
 export default function PlanificadorPage({ params }: PageProps) {
@@ -30,32 +30,40 @@ export default function PlanificadorPage({ params }: PageProps) {
   const plans = useTable("lesson_plans");
   const courses = useTable("courses");
   const units = useTable("units");
-  const [weekOffset, setWeekOffset] = useState(0);
+  const [monthOffset, setMonthOffset] = useState(0);
   const [planId, setPlanId] = useState<string | null>(params.get("plan"));
   const [editing, setEditing] = useState<{ open: boolean; event: Row | null; day?: Date }>({ open: false, event: null });
   const [error, setError] = useState<string | null>(null);
 
-  const monday = useMemo(() => {
-    const d = new Date();
-    const offset = (d.getDay() + 6) % 7;
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - offset + weekOffset * 7);
-    return d;
-  }, [weekOffset]);
+  const firstOfMonth = useMemo(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+  }, [monthOffset]);
+  const month = firstOfMonth.getMonth();
+  const monthTitle = new Intl.DateTimeFormat("es", { month: "long", year: "numeric" }).format(firstOfMonth);
 
-  const days = DAY_NAMES.map((_, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    return d;
-  });
+  // Cuadrícula que empieza el lunes de la semana del día 1 (42 celdas; se muestran 5 o 6 semanas).
+  const gridDays = useMemo(() => {
+    const start = new Date(firstOfMonth);
+    start.setDate(1 - ((firstOfMonth.getDay() + 6) % 7));
+    return Array.from({ length: 42 }, (_, i) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      return d;
+    });
+  }, [firstOfMonth]);
+  const weeks = gridDays.some((d, i) => i >= 35 && d.getMonth() === month) ? 6 : 5;
+  const todayKey = new Date().toDateString();
 
-  const weekEvents = (day: Date) =>
-    events.rows
-      .filter((e) => {
-        const t = new Date(String(e.starts_at));
-        return t.toDateString() === day.toDateString();
-      })
-      .sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
+  const eventsByDay = useMemo(() => {
+    const map = new Map<string, Row[]>();
+    for (const e of events.rows) {
+      const key = new Date(String(e.starts_at)).toDateString();
+      map.set(key, [...(map.get(key) ?? []), e]);
+    }
+    for (const list of map.values()) list.sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
+    return map;
+  }, [events.rows]);
 
   const plan = plans.rows.find((p) => p.id === planId) ?? plans.rows[0];
 
@@ -68,11 +76,10 @@ export default function PlanificadorPage({ params }: PageProps) {
     }
   };
 
-  const weekLabel = `${days[0].getDate()} al ${days[4].getDate()} de ${new Intl.DateTimeFormat("es", { month: "long" }).format(days[4])} ${days[4].getFullYear()}`;
 
   return (
     <>
-      <PageHeader title="Planificador" subtitle={`Semana del ${weekLabel}`} actions={
+      <PageHeader title="Planificador" subtitle="Tocá un día para agregar un evento, o un evento para editarlo" actions={
         <>
           <Button variant="secondary" disabled title="Disponible en la capa 2">
             Plantillas
@@ -88,47 +95,55 @@ export default function PlanificadorPage({ params }: PageProps) {
         <Card className="p-5">
           <div className="mb-5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Button variant="secondary" className="h-9 w-9 px-0" aria-label="Semana anterior" onClick={() => setWeekOffset((w) => w - 1)}>
+              <Button variant="secondary" className="h-9 w-9 px-0" aria-label="Mes anterior" onClick={() => setMonthOffset((m) => m - 1)}>
                 <ChevronLeft size={16} />
               </Button>
-              <span className="font-display text-base font-semibold">
-                {new Intl.DateTimeFormat("es", { month: "long", year: "numeric" }).format(monday)}
-              </span>
-              <Button variant="secondary" className="h-9 w-9 px-0" aria-label="Semana siguiente" onClick={() => setWeekOffset((w) => w + 1)}>
+              <span className="min-w-[11rem] text-center font-display text-base font-semibold capitalize">{monthTitle}</span>
+              <Button variant="secondary" className="h-9 w-9 px-0" aria-label="Mes siguiente" onClick={() => setMonthOffset((m) => m + 1)}>
                 <ChevronRight size={16} />
               </Button>
             </div>
-            <Button variant="ghost" className="h-9" onClick={() => setWeekOffset(0)}>
+            <Button variant="ghost" className="h-9" onClick={() => setMonthOffset(0)}>
               Hoy
             </Button>
           </div>
-          <div className="grid grid-cols-5 gap-2">
-            {days.map((day, i) => {
-              const isToday = day.toDateString() === new Date().toDateString();
+          <div className="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-slate-text">
+            {DAY_NAMES.map((name) => (
+              <span key={name}>{name}</span>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-1.5">
+            {gridDays.slice(0, weeks * 7).map((day) => {
+              const inMonth = day.getMonth() === month;
+              const isToday = day.toDateString() === todayKey;
+              const list = eventsByDay.get(day.toDateString()) ?? [];
+              const time = (e: Row) => new Date(String(e.starts_at)).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
               return (
-                <div key={i} className={`min-h-[320px] rounded-2xl p-2 ${isToday ? "bg-white/90 ring-2 ring-azul/40" : "bg-white/50"}`}>
+                <div
+                  key={day.toISOString()}
+                  className={`flex min-h-[104px] flex-col rounded-xl p-1.5 ${isToday ? "bg-white ring-2 ring-azul/50" : inMonth ? "bg-white/70" : "bg-white/30"}`}
+                >
                   <button
                     type="button"
                     onClick={() => setEditing({ open: true, event: null, day })}
-                    className="mb-2 flex w-full items-baseline justify-between px-1 text-left"
+                    aria-label={`Nuevo evento el ${day.getDate()}`}
+                    className={`mb-1 w-full px-1 text-left text-xs ${inMonth ? "font-display font-semibold text-tinta" : "text-silver"}`}
                   >
-                    <span className="text-xs font-semibold text-slate-text">{DAY_NAMES[i]}</span>
-                    <span className="font-display text-sm font-semibold">{day.getDate()}</span>
+                    {day.getDate()}
                   </button>
-                  <div className="space-y-1.5">
-                    {weekEvents(day).map((e) => (
+                  <div className="space-y-1">
+                    {list.slice(0, 3).map((e) => (
                       <button
                         key={e.id}
                         type="button"
                         onClick={() => setEditing({ open: true, event: e })}
-                        className={`block w-full rounded-xl px-2.5 py-2 text-left text-xs transition hover:brightness-95 ${CATEGORY_TONE[String(e.category)] ?? ""}`}
+                        title={`${time(e)} · ${String(e.title)}`}
+                        className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] transition hover:brightness-95 ${CATEGORY_TONE[String(e.category)] ?? ""}`}
                       >
-                        <span className="block font-semibold">
-                          {new Date(String(e.starts_at)).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}
-                        </span>
-                        <span className="block truncate">{String(e.title)}</span>
+                        {time(e)} {String(e.title)}
                       </button>
                     ))}
+                    {list.length > 3 && <span className="block px-1 text-[10px] text-slate-text">+{list.length - 3} más</span>}
                   </div>
                 </div>
               );
@@ -147,7 +162,10 @@ export default function PlanificadorPage({ params }: PageProps) {
         <div className="space-y-6">
           <Card className="p-5">
             <div className="mb-3 flex items-center justify-between">
-              <span className="section-label">Planificaciones</span>
+              <div>
+                <span className="section-label">Planificaciones</span>
+                <p className="mt-0.5 text-[11px] text-slate-text">Cada una es el plan de una clase: objetivos, contenidos y actividades con sus tiempos.</p>
+              </div>
               <Button variant="soft" className="h-8" icon={<Plus size={14} />} onClick={createPlan}>
                 Nueva planificación
               </Button>

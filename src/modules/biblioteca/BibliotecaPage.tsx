@@ -101,7 +101,7 @@ export default function BibliotecaPage(_props: PageProps) {
     <>
       <PageHeader
         title="Biblioteca"
-        subtitle={`${resources.rows.length} recursos · referencias a archivos externos`}
+        subtitle={`${resources.rows.length} recursos · archivos y enlaces de la clase, para abrir desde Edumi`}
         actions={
           <>
             <Button variant="secondary" icon={<Link2 size={13} />} onClick={importFile}>

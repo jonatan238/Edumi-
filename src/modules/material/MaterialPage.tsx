@@ -144,7 +144,7 @@ export default function MaterialPage() {
     <>
       <PageHeader
         title="Material didáctico"
-        subtitle="Contenido reutilizable en juegos, ruleta y hojas imprimibles"
+        subtitle="Contenido reutilizable en juegos, ruleta y hojas imprimibles. Cargalo una vez y usalo en varios lugares."
         actions={
           <>
             <Button variant="secondary" icon={<Upload size={13} />} onClick={importItems} disabled={!currentCollectionId}>

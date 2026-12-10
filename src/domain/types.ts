@@ -25,6 +25,8 @@ export interface TimerView {
   remainingMs: number;
   running: boolean;
   snapshotAt: number;
+  /** Sin límite: el tiempo cuenta hacia arriba. */
+  stopwatch: boolean;
 }
 
 /** Vista de la docente (ventana "main"). */

@@ -33,7 +33,7 @@ export default function AsistentePage(_props: PageProps) {
     <>
       <PageHeader
         title="Asistente IA"
-        subtitle="Trabaja sobre tu contenido · nada se aplica sin tu confirmación"
+        subtitle="Trabaja sobre tu contenido · nada se aplica sin tu confirmación. Todavía no tiene un proveedor de IA conectado."
         actions={
           <Button variant="primary" icon={<Plus size={16} />} onClick={create}>
             Nueva conversación

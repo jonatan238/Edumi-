@@ -73,7 +73,7 @@ export function Notebook({ view, navigate }: Props) {
   const timerCard = (
     <Card className="p-5">
       <div className="section-label mb-2 flex items-center gap-2">
-        <Clock size={14} /> Temporizador
+        <Clock size={14} /> {view.timer.stopwatch ? "Cronómetro" : "Temporizador"}
       </div>
       <div className="font-display text-[clamp(2.2rem,3.4vw,3rem)] font-semibold tabular-nums text-tinta">{mmss(remaining)}</div>
       {view.timer.durationMs > 0 && (
@@ -90,9 +90,11 @@ export function Notebook({ view, navigate }: Props) {
         >
           {view.timer.running ? "Pausar" : "Iniciar"}
         </Button>
-        <Button variant="secondary" className="h-9" onClick={() => cmd({ action: "timerAdd", secs: 10 })}>
-          +10 s
-        </Button>
+        {!view.timer.stopwatch && (
+          <Button variant="secondary" className="h-9" onClick={() => cmd({ action: "timerAdd", secs: 10 })}>
+            +10 s
+          </Button>
+        )}
         <Button variant="ghost" className="h-9" icon={<RotateCcw size={14} />} onClick={() => cmd({ action: "timerReset" })}>
           Reiniciar
         </Button>

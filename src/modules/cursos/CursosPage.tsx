@@ -63,7 +63,7 @@ export default function CursosPage({ params, navigate }: PageProps) {
     <>
       <PageHeader
         title="Cursos"
-        subtitle={`${active.length} cursos activos · ${archived.length} archivados`}
+        subtitle={`${active.length} cursos activos · ${archived.length} archivados. Los alumnos de cada curso son los que usa la Ruleta.`}
         actions={
           <>
             <Button variant="secondary" icon={<Plus size={14} />} onClick={createCourse}>

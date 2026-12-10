@@ -104,15 +104,16 @@
   .glass {
     position: relative;
     isolation: isolate;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.55));
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.66));
     backdrop-filter: blur(16px) saturate(160%);
     -webkit-backdrop-filter: blur(16px) saturate(160%);
-    border: 1px solid rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.22);
     border-radius: var(--radius-card);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.35),
-      0 10px 28px -18px rgba(30, 41, 59, 0.22);
+      inset 0 -1px 0 rgba(148, 163, 184, 0.12),
+      0 1px 2px rgba(15, 23, 42, 0.04),
+      0 10px 26px -16px rgba(30, 41, 59, 0.2);
     transition: box-shadow 0.4s var(--ease-liquid), transform 0.4s var(--ease-liquid);
     overflow: hidden;
   }
@@ -229,6 +230,22 @@
   }
 }
 
+/* Todos los botones y tarjetas: al pasar el mouse crecen un poquito (con transición suave). */
+button:not(:disabled),
+.glass {
+  transition-property: scale, translate, transform, background-color, color, border-color, box-shadow, opacity;
+  transition-duration: 300ms;
+  transition-timing-function: var(--ease-liquid);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  button:not(:disabled):hover:not(:active) {
+    scale: 1.04;
+  }
+  .glass:hover {
+    scale: 1.012;
+  }
+}
+
 /* Movimiento reducido si el sistema lo pide. */
 @media (prefers-reduced-motion: reduce) {
   .app-bg .blob,
@@ -236,6 +253,7 @@
     animation: none;
   }
   .glass,
+  button:not(:disabled),
   .nav-indicator {
     transition: none;
   }

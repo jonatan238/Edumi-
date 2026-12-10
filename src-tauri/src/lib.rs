@@ -4,6 +4,7 @@ mod db;
 mod files;
 mod schema;
 mod session;
+mod window;
 
 use std::sync::Mutex;
 
@@ -62,6 +63,10 @@ pub fn run() {
             session::session_command,
             session::session_view,
             session::session_end,
+            window::window_minimize,
+            window::window_is_fullscreen,
+            window::window_set_fullscreen,
+            window::window_close,
         ])
         .run(tauri::generate_context!())
         .expect("No se pudo iniciar Edumi");
