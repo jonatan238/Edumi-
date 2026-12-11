@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Copy, Pencil, Play, Plus, Star, Trash2 } from "lucide-react";
 import { db, errorText, type Row } from "../../lib/db";
 import { bool, parseJson, toFlag } from "../../lib/format";
@@ -6,7 +6,7 @@ import { useLinks, useTable } from "../../lib/hooks";
 import { isPlayableKind } from "../../domain/games";
 import type { PageProps } from "../../shell/types";
 import { QUESTION_SPECS } from "../../domain/game-questions";
-import { GameQuestions } from "./GameQuestions";
+import { GameQuestions, type GameQuestionsHandle } from "./GameQuestions";
 import { GameRunner, type Member } from "./GameRunner";
 import { themeOf } from "./gameTheme";
 import { GameScene } from "./scenes";
@@ -237,6 +237,8 @@ function GameEditor({ game, onClose, onDelete, onError }: { game: Row | null; on
   const [localError, setLocalError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const questionsRef = useRef<GameQuestionsHandle>(null);
+
   const save = async () => {
     if (!name.trim()) {
       setLocalError("Ponele un nombre al juego.");
@@ -255,6 +257,11 @@ function GameEditor({ game, onClose, onDelete, onError }: { game: Row | null; on
       };
       if (saved) {
         await db.update("games", saved.id, data);
+        const draftError = await questionsRef.current?.flushDraft();
+        if (draftError) {
+          setLocalError(draftError);
+          return;
+        }
         onClose();
       } else {
         const row = await db.create("games", data);
@@ -337,7 +344,7 @@ function GameEditor({ game, onClose, onDelete, onError }: { game: Row | null; on
         <Toggle checked={favorite} onChange={setFavorite} label="Marcar como favorito" />
       </div>
       {saved ? (
-        <GameQuestions game={saved} onError={setLocalError} onCollection={(id) => setCollectionId(id)} />
+        <GameQuestions ref={questionsRef} game={saved} onError={setLocalError} onCollection={(id) => setCollectionId(id)} />
       ) : (
         <p className="text-xs text-slate-text">Guardá el juego para poder agregar sus preguntas.</p>
       )}
