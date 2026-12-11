@@ -9,6 +9,7 @@ import { QUESTION_SPECS } from "../../domain/game-questions";
 import { GameQuestions } from "./GameQuestions";
 import { GameRunner, type Member } from "./GameRunner";
 import { themeOf } from "./gameTheme";
+import { GameScene } from "./scenes";
 
 const RUNNER_KINDS = ["memory", "ahorcado", "ordenar_oraciones", "taboo", "jeopardy"];
 import { Button, ConfirmDialog, Empty, ErrorNotice, Field, Modal, PageHeader, Select, Tabs, TextInput, Toggle } from "../../ui";
@@ -133,7 +134,9 @@ export default function JuegosPage({ navigate }: PageProps) {
                 className="game-card game-surface flex flex-col gap-3 self-start rounded-[22px] border border-white/90 p-4 shadow-[0_12px_28px_-22px_rgba(30,41,59,0.4)]"
                 style={{ background: `linear-gradient(150deg, ${theme.pastel}, #ffffff 95%)` }}
               >
-                <span className="game-blob" style={{ background: theme.blob1, top: "-45%", right: "-18%", width: "55%" }} aria-hidden />
+                <div className="relative -mx-4 -mt-4 h-24 shrink-0 overflow-hidden rounded-t-[22px]">
+                  <GameScene scene={theme.scene} />
+                </div>
                 <div className="relative flex items-start justify-between">
                   <span className="game-icon grid h-9 w-9 place-items-center rounded-xl text-white shadow-sm" style={{ background: theme.solid }}>
                     <Play size={15} />

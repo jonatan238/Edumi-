@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { sceneOf, type SceneKind } from "./scenes";
 
 /** Color propio de cada juego: pastel para la tarjeta y un tono más fuerte para íconos y texto. */
 export interface GameTheme {
@@ -7,9 +8,12 @@ export interface GameTheme {
   blob1: string;
   blob2: string;
   ink: string;
+  scene: SceneKind;
 }
 
-export const GAME_THEMES: Record<string, GameTheme> = {
+type Palette = Omit<GameTheme, "scene">;
+
+export const GAME_THEMES: Record<string, Palette> = {
   trivia: { solid: "#3B82F6", pastel: "#DBEAFE", blob1: "#93C5FD", blob2: "#BFDBFE", ink: "#1E3A8A" },
   verdadero_falso: { solid: "#10B981", pastel: "#D1FAE5", blob1: "#6EE7B7", blob2: "#A7F3D0", ink: "#065F46" },
   completar_espacios: { solid: "#D97706", pastel: "#FEF3C7", blob1: "#FDE68A", blob2: "#FEF3C7", ink: "#92400E" },
@@ -21,9 +25,9 @@ export const GAME_THEMES: Record<string, GameTheme> = {
   taboo: { solid: "#0D9488", pastel: "#CCFBF1", blob1: "#5EEAD4", blob2: "#99F6E4", ink: "#115E59" },
 };
 
-const FALLBACK: GameTheme = GAME_THEMES.trivia;
+const FALLBACK: GameTheme = { ...GAME_THEMES.trivia, scene: "dia" };
 
-export const themeOf = (kind: string): GameTheme => GAME_THEMES[kind] ?? FALLBACK;
+export const themeOf = (kind: string): GameTheme => ({ ...(GAME_THEMES[kind] ?? GAME_THEMES.trivia), scene: sceneOf(kind) });
 
 /** El juego en curso pone su tema para que las pantallas internas (tarjetas, marcos) tomen sus colores. */
 export const GameThemeContext = createContext<GameTheme>(FALLBACK);

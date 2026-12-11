@@ -2,6 +2,7 @@
    memory con cartas que giran y ahorcado con movimiento. */
 
 @import "@fontsource/unbounded/800.css";
+@import "@fontsource/fredoka/600.css";
 
 /* ---------- Fondo animado (tarjetas y pantalla de juego) ---------- */
 
@@ -335,5 +336,44 @@
   .hang-arm,
   .hang-head {
     animation: none;
+  }
+}
+
+/* Escenarios de los juegos: movimiento suave que se apaga con "reducir animaciones". */
+.scene-cloud { animation: scene-drift 24s ease-in-out infinite alternate; }
+.scene-sun { transform-box: fill-box; transform-origin: center; animation: scene-pulse 5s ease-in-out infinite; }
+.scene-fish { animation: scene-swim 10s ease-in-out infinite alternate; }
+.scene-bubble { animation: scene-rise 7s linear infinite; }
+.scene-wave { animation: scene-wave 5s linear infinite; }
+.scene-rays { transform-box: fill-box; transform-origin: center; animation: scene-spin 50s linear infinite; }
+.scene-fly { animation: scene-fly 9s ease-in-out infinite alternate; }
+.scene-flap { transform-box: fill-box; transform-origin: center; animation: scene-flap 0.5s ease-in-out infinite alternate; }
+.scene-star { animation: scene-twinkle 3s ease-in-out infinite; }
+.scene-planet { transform-box: fill-box; transform-origin: center; animation: scene-spin 40s linear infinite; }
+.scene-rocket { animation: scene-bob 3.2s ease-in-out infinite; }
+.scene-flame { transform-box: fill-box; transform-origin: top center; animation: scene-flicker 0.3s ease-in-out infinite alternate; }
+.mascot-bob { transform-box: fill-box; transform-origin: center bottom; animation: scene-bob 2.6s ease-in-out infinite; }
+
+@keyframes scene-drift { from { transform: translateX(-14px); } to { transform: translateX(16px); } }
+@keyframes scene-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes scene-swim { from { transform: translateX(-30px); } to { transform: translateX(30px); } }
+@keyframes scene-rise { from { transform: translateY(0); opacity: 0.9; } to { transform: translateY(-150px); opacity: 0; } }
+@keyframes scene-wave { from { transform: translateX(0); } to { transform: translateX(-50px); } }
+@keyframes scene-spin { to { transform: rotate(360deg); } }
+@keyframes scene-fly { from { transform: translate(60px, 60px); } to { transform: translate(330px, 40px); } }
+@keyframes scene-flap { from { transform: scaleY(1); } to { transform: scaleY(0.25); } }
+@keyframes scene-twinkle { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes scene-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes scene-flicker { from { transform: scaleY(0.85); } to { transform: scaleY(1.15); } }
+
+.kids-title {
+  font-family: "Fredoka", var(--font-display), system-ui, sans-serif;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-cloud, .scene-sun, .scene-fish, .scene-bubble, .scene-wave, .scene-rays,
+  .scene-fly, .scene-flap, .scene-star, .scene-planet, .scene-rocket, .scene-flame, .mascot-bob {
+    animation: none !important;
   }
 }

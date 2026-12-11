@@ -3,6 +3,7 @@ import { RotateCcw, Shuffle } from "lucide-react";
 import { Button, Chip, Empty } from "../../ui";
 import { TEAM_PRESETS, shuffle } from "../../domain/trivia";
 import { GameThemeContext, themeOf, useGameTheme } from "./gameTheme";
+import { GameScene, Mascot } from "./scenes";
 import "./games.css";
 
 export interface Member {
@@ -31,21 +32,23 @@ function GameScreen({ kind, members, title }: { kind: string; members: Member[];
   return <Empty>Este tipo de juego todavía no tiene una pantalla de juego.</Empty>;
 }
 
-/** Marco de cada juego: fondo pastel del juego con piezas de color que se mueven despacio. */
+/** Marco de cada juego: escenario animado arriba, con la mascota y el título, y el área de juego debajo. */
 function Frame({ title, children, actions }: { title: string; children: React.ReactNode; actions?: React.ReactNode }) {
   const theme = useGameTheme();
   return (
     <section
-      className="game-surface flex min-h-[520px] w-full min-w-0 flex-col gap-4 rounded-[22px] border border-white/90 p-6 shadow-[0_18px_40px_-28px_rgba(30,41,59,0.35)]"
+      className="game-surface flex min-h-[520px] w-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-white/90 shadow-[0_18px_40px_-28px_rgba(30,41,59,0.35)]"
       style={{ background: `linear-gradient(150deg, ${theme.pastel}, #ffffff 90%)` }}
     >
-      <span className="game-blob" style={{ background: theme.blob1, top: "-12%", left: "-8%" }} aria-hidden />
-      <span className="game-blob game-blob--2" style={{ background: theme.blob2, bottom: "-18%", right: "-8%" }} aria-hidden />
-      <div className="flex items-center justify-between gap-3">
-        <div className="font-display text-lg font-semibold" style={{ color: theme.ink }}>{title}</div>
-        <div className="flex gap-2">{actions}</div>
-      </div>
-      {children}
+      <header className="relative flex min-h-28 flex-wrap items-end justify-between gap-3 overflow-hidden px-5 pb-3 pt-4">
+        <GameScene scene={theme.scene} />
+        <div className="relative flex min-w-0 items-center gap-2 rounded-full bg-white/90 py-1 pl-1 pr-4 shadow-sm">
+          <Mascot color={theme.solid} className="h-10 w-10 shrink-0" />
+          <span className="kids-title truncate text-lg" style={{ color: theme.ink }}>{title}</span>
+        </div>
+        <div className="relative flex flex-wrap justify-end gap-2">{actions}</div>
+      </header>
+      <div className="flex min-w-0 flex-1 flex-col gap-4 p-6">{children}</div>
     </section>
   );
 }
