@@ -84,7 +84,7 @@ export default function DiccionarioTab() {
             </button>
           ))}
         </div>
-        <p className="text-[12px] text-slate-text">
+        <p className="text-xs text-slate-text">
           Las definiciones vienen de un diccionario de inglés (dictionaryapi.dev) y las traducciones de MyMemory. Son servicios gratuitos: la traducción automática de una sola palabra puede ser imprecisa, por eso abajo hay enlaces a otros diccionarios.
         </p>
       </Card>
@@ -97,11 +97,11 @@ export default function DiccionarioTab() {
             <Card>
               <div className="section-label mb-2">En tu glosario · {enGlosario.length}</div>
               {enGlosario.length === 0 ? (
-                <p className="text-[12px] text-slate-text">La palabra no está en tu glosario.</p>
+                <p className="text-xs text-slate-text">La palabra no está en tu glosario.</p>
               ) : (
                 <ul className="space-y-1.5">
                   {enGlosario.map((e) => (
-                    <li key={e.id} className="rounded-xl bg-white/80 px-3 py-2 text-[12px]">
+                    <li key={e.id} className="rounded-xl bg-white/80 px-3 py-2 text-xs">
                       <span className="font-semibold">{String(e.term)}</span>
                       <span className="text-slate-text"> → {String(e.equivalent)}</span>
                       {String(e.notes ?? "") !== "" && <div className="text-slate-text">{String(e.notes)}</div>}
@@ -123,15 +123,15 @@ export default function DiccionarioTab() {
                   <Card>
                     <div className="section-label mb-2">Definición en inglés</div>
                     {resultado.errorDefinicion ? (
-                      <p className="text-[12px] text-rosa">{resultado.errorDefinicion}</p>
+                      <p className="text-xs text-rosa-texto">{resultado.errorDefinicion}</p>
                     ) : !resultado.definicion ? (
-                      <p className="text-[12px] text-slate-text">No está en el diccionario de inglés. Probá con la forma base de la palabra o con los enlaces de abajo.</p>
+                      <p className="text-xs text-slate-text">No está en el diccionario de inglés. Probá con la forma base de la palabra o con los enlaces de abajo.</p>
                     ) : (
                       <div className="space-y-3">
-                        {resultado.definicion.fonetica && <div className="text-[12px] text-slate-text">{resultado.definicion.fonetica}</div>}
+                        {resultado.definicion.fonetica && <div className="text-xs text-slate-text">{resultado.definicion.fonetica}</div>}
                         {resultado.definicion.significados.map((s, i) => (
                           <div key={i}>
-                            <div className="text-[12px] font-semibold italic text-azul">{s.categoria}</div>
+                            <div className="text-xs font-semibold italic text-azul-texto">{s.categoria}</div>
                             <ol className="ml-4 list-decimal space-y-1 text-sm">
                               {s.definiciones.map((d, j) => (
                                 <li key={j}>{d}</li>
@@ -147,9 +147,9 @@ export default function DiccionarioTab() {
                 <Card>
                   <div className="section-label mb-2">{direccion === "en-es" ? "Traducción al español" : "Traducción al inglés"}</div>
                   {resultado.errorTraduccion ? (
-                    <p className="text-[12px] text-rosa">{resultado.errorTraduccion}</p>
+                    <p className="text-xs text-rosa-texto">{resultado.errorTraduccion}</p>
                   ) : resultado.traducciones.length === 0 ? (
-                    <p className="text-[12px] text-slate-text">Sin traducciones para esta palabra.</p>
+                    <p className="text-xs text-slate-text">Sin traducciones para esta palabra.</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {resultado.traducciones.map((t) => (
@@ -171,7 +171,7 @@ export default function DiccionarioTab() {
                     <li key={f.id} className="flex items-center justify-between gap-3 py-2.5">
                       <div className="min-w-0">
                         <div className="text-sm font-semibold">{f.nombre}</div>
-                        <div className="text-[12px] text-slate-text">{f.descripcion}</div>
+                        <div className="text-xs text-slate-text">{f.descripcion}</div>
                       </div>
                       <Button variant="secondary" className="h-9 shrink-0 px-3 text-xs" icon={<ExternalLink size={13} />} onClick={() => void abrirEnlace(f.url)}>
                         Abrir

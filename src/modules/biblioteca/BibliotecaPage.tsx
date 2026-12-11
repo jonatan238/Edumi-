@@ -7,7 +7,7 @@ import { useRecordDraft, useTable } from "../../lib/hooks";
 import { Button, Card, Chip, ConfirmDialog, Empty, ErrorNotice, Field, Modal, PageHeader, SaveBadge, Select, Tabs, TextArea, TextInput, Toggle } from "../../ui";
 import type { PageProps } from "../../shell/types";
 
-const KIND_TONE: Record<string, string> = { PDF: "bg-rosa text-white", DOCX: "bg-azul text-white", PPTX: "bg-naranja text-white", MP3: "bg-violeta text-white", JPG: "bg-verde text-white" };
+const KIND_TONE: Record<string, string> = { PDF: "bg-rosa text-white", DOCX: "bg-azul text-white", PPTX: "bg-verde text-white", MP3: "bg-tinta text-white", JPG: "bg-verde text-white" };
 
 function kindFromPath(path: string): string {
   const ext = path.split(".").pop() ?? "";
@@ -155,7 +155,7 @@ export default function BibliotecaPage(_props: PageProps) {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`rounded-lg px-2 py-0.5 text-[12px] font-bold ${KIND_TONE[String(r.kind)] ?? "bg-mist text-tinta"}`}>{String(r.kind || "ARCHIVO")}</span>
+                    <span className={`rounded-lg px-2 py-0.5 text-xs font-bold ${KIND_TONE[String(r.kind)] ?? "bg-mist text-tinta"}`}>{String(r.kind || "ARCHIVO")}</span>
                     <Chip tone="mist">Referencia externa</Chip>
                   </div>
                   <div className="min-w-0">
@@ -163,7 +163,7 @@ export default function BibliotecaPage(_props: PageProps) {
                     <div className="truncate text-xs text-slate-text">{String(r.folder || "Sin carpeta")}</div>
                   </div>
                   {missing[r.id] && (
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-rosa">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-rosa-texto">
                       <AlertTriangle size={13} /> No se encuentra el archivo
                     </div>
                   )}
@@ -270,7 +270,7 @@ function ResourceEditor({ resource, missing, onAskDelete }: { resource: Row; mis
         <TextInput value={String(d.path ?? "")} onChange={(e) => set("path", e.target.value)} />
       </Field>
       {missing && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-rosa/10 px-4 py-3 text-sm text-rosa">
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-rosa/10 px-4 py-3 text-sm text-rosa-texto">
           <span>No se encuentra el archivo en esa ruta.</span>
           <Button variant="secondary" className="h-8 shrink-0" icon={<Link2 size={13} />} onClick={relink}>
             Volver a vincular…

@@ -5,6 +5,7 @@ import { mmss } from "../../lib/format";
 import { closeProjector, endSession, listMonitors, openProjector, sendCommand, useTimerMs } from "../../lib/session";
 import type { MonitorInfo, TeacherView } from "../../domain/types";
 import { Button, Card, Chip, ErrorNotice, Select } from "../../ui";
+import { LiveStrip } from "./LiveStrip";
 
 const OPTION_COLORS: Record<string, string> = { A: "bg-azul", B: "bg-naranja", C: "bg-verde", D: "bg-violeta" };
 
@@ -153,6 +154,7 @@ export function Notebook({ view, navigate }: Props) {
           </div>
           <div className="flex gap-2">{endButton}</div>
         </header>
+        <LiveStrip active title="Temporizador" detail={`Quedan ${mmss(remaining)}`} />
         <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
           <Card className="grid min-h-[420px] place-items-center p-8">
             <div className="font-display text-[clamp(6rem,14vw,12rem)] font-semibold leading-none tabular-nums">{mmss(remaining)}</div>
@@ -184,6 +186,7 @@ export function Notebook({ view, navigate }: Props) {
         </div>
       </header>
 
+      <LiveStrip active title={view.name} detail={`Pregunta ${view.index + 1} de ${view.total}`} />
       <div className="grid gap-6 xl:grid-cols-[250px_1fr_300px]">
         <Card className="p-4">
           <div className="section-label mb-3 px-2">Preguntas</div>

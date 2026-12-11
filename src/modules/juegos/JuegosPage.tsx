@@ -22,15 +22,15 @@ interface GameType {
 
 /** Los diez juegos de la sección 4. Solo los de opción múltiple se pueden jugar por ahora. */
 export const GAME_TYPES: GameType[] = [
-  { id: "trivia", label: "Trivia", tone: "bg-sky-hint text-azul", playable: true },
-  { id: "verdadero_falso", label: "Verdadero o falso", tone: "bg-verde/15 text-verde", playable: true },
-  { id: "completar_espacios", label: "Completar espacios", tone: "bg-naranja/15 text-naranja", playable: true },
-  { id: "ordenar_oraciones", label: "Ordenar oraciones", tone: "bg-violeta/15 text-violeta", playable: true },
-  { id: "detectar_errores", label: "Detectar errores", tone: "bg-rosa/12 text-rosa", playable: true },
-  { id: "jeopardy", label: "Jeopardy", tone: "bg-sky-hint text-azul", playable: true },
-  { id: "memory", label: "Memory", tone: "bg-violeta/15 text-violeta", playable: true },
-  { id: "ahorcado", label: "Ahorcado", tone: "bg-naranja/15 text-naranja", playable: true },
-  { id: "taboo", label: "Taboo", tone: "bg-rosa/12 text-rosa", playable: true },
+  { id: "trivia", label: "Trivia", tone: "bg-sky-hint text-azul-texto", playable: true },
+  { id: "verdadero_falso", label: "Verdadero o falso", tone: "bg-verde/15 text-verde-texto", playable: true },
+  { id: "completar_espacios", label: "Completar espacios", tone: "bg-azul/15 text-azul-texto", playable: true },
+  { id: "ordenar_oraciones", label: "Ordenar oraciones", tone: "bg-verde/15 text-verde-texto", playable: true },
+  { id: "detectar_errores", label: "Detectar errores", tone: "bg-rosa/12 text-rosa-texto", playable: true },
+  { id: "jeopardy", label: "Jeopardy", tone: "bg-sky-hint text-azul-texto", playable: true },
+  { id: "memory", label: "Memory", tone: "bg-rosa/12 text-rosa-texto", playable: true },
+  { id: "ahorcado", label: "Ahorcado", tone: "bg-mist text-tinta", playable: true },
+  { id: "taboo", label: "Taboo", tone: "bg-rosa/12 text-rosa-texto", playable: true },
 ];
 
 const typeOf = (id: string) => GAME_TYPES.find((t) => t.id === id) ?? GAME_TYPES[0];
@@ -98,7 +98,7 @@ export default function JuegosPage({ navigate }: PageProps) {
       {playing && (
         <div className="mb-3 flex items-center justify-between">
           <Button variant="secondary" onClick={() => setPlaying(null)}>Volver a juegos</Button>
-          <span className="text-[12px] text-slate-text">Pantalla de juego · podés proyectarla desde esta ventana</span>
+          <span className="text-xs text-slate-text">Pantalla de juego · podés proyectarla desde esta ventana</span>
         </div>
       )}
       {playing ? (
@@ -126,7 +126,7 @@ export default function JuegosPage({ navigate }: PageProps) {
             const playable = type.playable && (runnable || isPlayableKind(String(g.game_type)));
             const course = courses.rows.find((c) => c.id === g.course_id);
             const days = g.last_used_at ? Math.max(0, Math.round((Date.now() - new Date(String(g.last_used_at)).getTime()) / 86400000)) : null;
-            const pill = "rounded-full bg-white/75 px-2.5 py-0.5 text-[12px] font-medium";
+            const pill = "rounded-full bg-white/75 px-2.5 py-0.5 text-xs font-medium";
             return (
               <article
                 key={g.id}
@@ -155,7 +155,7 @@ export default function JuegosPage({ navigate }: PageProps) {
                     onClick={() => db.update("games", g.id, { favorite: toFlag(!bool(g.favorite)) }).catch((e) => setError(errorText(e)))}
                     className="grid h-7 w-7 place-items-center rounded-full text-slate-text hover:bg-mist"
                   >
-                    <Star size={14} className={bool(g.favorite) ? "fill-naranja text-naranja" : ""} />
+                    <Star size={14} className={bool(g.favorite) ? "fill-azul text-azul-texto" : ""} />
                   </button>
                   <div className="flex gap-1">
                     <Button variant="secondary" className="h-7 px-2.5" icon={<Pencil size={12} />} onClick={() => setEditing(g)}>
@@ -288,7 +288,7 @@ function GameEditor({ game, onClose, onDelete, onError }: { game: Row | null; on
       }
     >
       <ErrorNotice message={localError} />
-      {notice && <p className="rounded-xl bg-verde/10 px-3 py-2 text-[12px] text-verde">{notice}</p>}
+      {notice && <p className="rounded-xl bg-verde/10 px-3 py-2 text-xs text-verde-texto">{notice}</p>}
       <Field label="Nombre">
         <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej.: Trivia · Present Perfect" />
       </Field>
@@ -329,14 +329,14 @@ function GameEditor({ game, onClose, onDelete, onError }: { game: Row | null; on
           <TextInput type="number" min={0} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
         </Field>
       </div>
-      <div className="flex items-center justify-between text-[12px]">
+      <div className="flex items-center justify-between text-xs">
         Marcar como favorito
         <Toggle checked={favorite} onChange={setFavorite} label="Marcar como favorito" />
       </div>
       {saved ? (
         <GameQuestions game={saved} onError={setLocalError} onCollection={(id) => setCollectionId(id)} />
       ) : (
-        <p className="text-[12px] text-slate-text">Guardá el juego para poder agregar sus preguntas.</p>
+        <p className="text-xs text-slate-text">Guardá el juego para poder agregar sus preguntas.</p>
       )}
     </Modal>
   );

@@ -10,7 +10,7 @@ import { Button, Card, Chip, ConfirmDialog, Empty, ErrorNotice, Field, Modal, Pa
 
 type Pending = { kind: "course" | "unit" | "student"; id: string; label: string } | null;
 
-const TILE_TINTS = ["bg-sky-hint text-azul", "bg-naranja/15 text-naranja", "bg-verde/15 text-verde", "bg-violeta/15 text-violeta", "bg-rosa/12 text-rosa"];
+const TILE_TINTS = ["bg-sky-hint text-azul-texto", "bg-verde/15 text-verde-texto", "bg-rosa/12 text-rosa-texto", "bg-mist text-tinta"];
 
 /** Cursos: lista de cursos y ficha del elegido (sección 3.1 y pantalla 02). */
 export default function CursosPage({ params, navigate }: PageProps) {
@@ -80,7 +80,7 @@ export default function CursosPage({ params, navigate }: PageProps) {
           {visible.map((c) => (
             <CourseCard key={c.id} course={c} selected={c.id === selectedId} onSelect={() => setSelectedId(c.id)} />
           ))}
-          <button type="button" onClick={() => setShowArchived((v) => !v)} className="px-2 text-[12px] text-slate-text hover:text-tinta">
+          <button type="button" onClick={() => setShowArchived((v) => !v)} className="px-2 text-xs text-slate-text hover:text-tinta">
             {showArchived ? "← Volver a cursos activos" : `Ver cursos archivados (${archived.length}) →`}
           </button>
         </div>
@@ -126,13 +126,13 @@ function CourseCard({ course, selected, onSelect }: { course: Row; selected: boo
       onClick={onSelect}
       className={`glass glass-hover flex w-full items-center gap-3 p-3 text-left ${selected ? "ring-2 ring-azul/45" : ""}`}
     >
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-hint text-[12px] font-bold text-azul">{short.slice(0, 3)}</span>
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-hint text-xs font-bold text-azul-texto">{short.slice(0, 3)}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[13px] font-semibold">{name}</span>
-        <span className="block truncate text-[12px] text-slate-text">
+        <span className="block truncate text-xs text-slate-text">
           {[course.institution, course.shift].filter(Boolean).join(" · ") || "Sin datos de institución"}
         </span>
-        <span className="mt-0.5 block text-[12px] text-slate-text/80">{count} alumnos</span>
+        <span className="mt-0.5 block text-xs text-slate-text/80">{count} alumnos</span>
       </span>
     </button>
   );
@@ -244,9 +244,9 @@ function CourseDetail({
       <section>
         <div className="section-label mb-2">Unidades o temas</div>
         <div className="mb-2 flex flex-wrap gap-1.5">
-          {myUnits.length === 0 && <span className="text-[12px] text-slate-text">Todavía no hay unidades.</span>}
+          {myUnits.length === 0 && <span className="text-xs text-slate-text">Todavía no hay unidades.</span>}
           {myUnits.map((u) => (
-            <span key={u.id} className="inline-flex items-center gap-1 rounded-full bg-sky-hint/60 py-0.5 pl-2.5 pr-0.5 text-[12px]">
+            <span key={u.id} className="inline-flex items-center gap-1 rounded-full bg-sky-hint/60 py-0.5 pl-2.5 pr-0.5 text-xs">
               <UnitNameInput id={u.id} name={String(u.name)} onError={onError} />
               <button type="button" aria-label={`Eliminar ${String(u.name)}`} onClick={() => onAskDeleteUnit(u.id, String(u.name))} className="grid h-5 w-5 place-items-center rounded-full text-slate-text hover:bg-white">
                 <X size={11} />
@@ -281,7 +281,7 @@ function CourseDetail({
             </Button>
           </div>
         </div>
-        {report && <p className="mb-2 rounded-xl bg-verde/10 px-3 py-2 text-[12px] text-verde">{report}</p>}
+        {report && <p className="mb-2 rounded-xl bg-verde/10 px-3 py-2 text-xs text-verde-texto">{report}</p>}
         {myStudents.length === 0 ? (
           <Empty>Agregá alumnos por nombre o importalos desde un CSV con la columna «nombre». Se usan en la Ruleta; no se guardan calificaciones ni historial.</Empty>
         ) : (
@@ -363,7 +363,7 @@ function UnitNameInput({ id, name, onError }: { id: string; name: string; onErro
       onBlur={() => {
         if (value.trim() && value !== name) db.update("units", id, { name: value.trim() }).catch((e) => onError(errorText(e)));
       }}
-      className="w-36 bg-transparent text-[12px] focus:outline-none"
+      className="w-36 bg-transparent text-xs focus:outline-none"
     />
   );
 }
@@ -386,13 +386,13 @@ function StudentTile({
   const toggle = () => db.update("students", id, { active: toFlag(!active) }).catch((e) => onError(errorText(e)));
   return (
     <li className="glass group flex items-center gap-2 px-2.5 py-1.5">
-      <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold ${tint}`}>{name.charAt(0).toUpperCase()}</span>
-      <span className={`min-w-0 flex-1 truncate text-[12px] font-medium ${active ? "" : "text-slate-text line-through decoration-silver"}`}>{name}</span>
+      <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${tint}`}>{name.charAt(0).toUpperCase()}</span>
+      <span className={`min-w-0 flex-1 truncate text-xs font-medium ${active ? "" : "text-slate-text line-through decoration-silver"}`}>{name}</span>
       <button
         type="button"
         onClick={toggle}
         aria-label={active ? `Excluir a ${name} de la ruleta` : `Incluir a ${name} en la ruleta`}
-        className={`rounded-full px-2 py-0.5 text-[12px] font-medium transition-colors ${active ? "bg-sky-hint text-tinta" : "bg-mist text-slate-text"}`}
+        className={`rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${active ? "bg-sky-hint text-tinta" : "bg-mist text-slate-text"}`}
       >
         {active ? "Activo" : "Excluido"}
       </button>

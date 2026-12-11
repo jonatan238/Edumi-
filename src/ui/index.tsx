@@ -9,7 +9,7 @@ const VARIANTS: Record<Variant, string> = {
   primary: "bg-slate-text text-white shadow-sm hover:bg-tinta",
   secondary: "bg-white/90 border border-mist text-tinta hover:border-silver",
   soft: "bg-sky-hint text-tinta hover:brightness-95",
-  danger: "bg-white border border-rosa/40 text-rosa hover:bg-rosa/5",
+  danger: "bg-white border border-rosa/40 text-rosa-texto hover:bg-rosa/5",
   ghost: "text-slate-text hover:bg-mist/70",
 };
 
@@ -40,16 +40,16 @@ type Tone = "blue" | "mist" | "orange" | "green" | "violet" | "rose" | "tinta";
 const TONES: Record<Tone, string> = {
   blue: "bg-sky-hint/70 text-tinta",
   mist: "bg-mist text-slate-text",
-  orange: "bg-naranja/15 text-naranja",
-  green: "bg-verde/15 text-verde",
-  violet: "bg-violeta/15 text-violeta",
-  rose: "bg-rosa/12 text-rosa",
+  orange: "bg-naranja/15 text-naranja-texto",
+  green: "bg-verde/15 text-verde-texto",
+  violet: "bg-violeta/15 text-violeta-texto",
+  rose: "bg-rosa/12 text-rosa-texto",
   tinta: "bg-tinta text-white",
 };
 
 export function Chip({ tone = "mist", children, className = "" }: { tone?: Tone; children: ReactNode; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-medium ${TONES[tone]} ${className}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${TONES[tone]} ${className}`}>
       {children}
     </span>
   );
@@ -74,7 +74,7 @@ export function Tabs<T extends string>({
           disabled={it.disabled}
           title={it.title}
           onClick={() => onChange(it.id)}
-          className={`h-7 rounded-full px-3 text-[12px] font-medium transition-all duration-300 ${
+          className={`h-7 rounded-full px-3 text-xs font-medium transition-all duration-300 ${
             it.id === value ? "bg-sky-hint text-tinta shadow-sm" : "bg-white/80 text-slate-text hover:bg-white"
           } disabled:opacity-45`}
         >
@@ -119,7 +119,7 @@ export function Field({ label, hint, children, className = "" }: { label: string
     <div className={`block ${className}`}>
       <span className="section-label mb-1 block">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[12px] text-slate-text/80">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-slate-text/80">{hint}</span>}
     </div>
   );
 }
@@ -141,7 +141,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
     <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <h1 className="font-display text-xl font-semibold text-tinta">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-[12px] text-slate-text">{subtitle}</p>}
+        {subtitle && <p className="mt-0.5 text-xs text-slate-text">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-1.5">{actions}</div>}
     </header>
@@ -149,12 +149,12 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-xl border border-dashed border-silver/80 bg-white/40 p-4 text-center text-[12px] text-slate-text">{children}</div>;
+  return <div className="rounded-xl border border-dashed border-silver/80 bg-white/40 p-4 text-center text-xs text-slate-text">{children}</div>;
 }
 
 export function ErrorNotice({ message }: { message: string | null | undefined }) {
   if (!message) return null;
-  return <div role="alert" className="rounded-xl border border-rosa/30 bg-rosa/10 px-3 py-2 text-[12px] text-rosa">{message}</div>;
+  return <div role="alert" className="rounded-xl border border-rosa/30 bg-rosa/10 px-3 py-2 text-xs text-rosa-texto">{message}</div>;
 }
 
 export function ComingSoon({ text = "Disponible en la capa 2" }: { text?: string }) {
@@ -243,8 +243,8 @@ export function Stat({ value, label, extra }: { value: ReactNode; label: string;
   return (
     <div className="glass glass-hover p-3.5">
       <div className="font-display text-2xl font-semibold text-tinta">{value}</div>
-      <div className="mt-1 text-[12px] text-slate-text">{label}</div>
-      {extra && <div className="mt-0.5 text-[12px] text-slate-text/80">{extra}</div>}
+      <div className="mt-1 text-xs text-slate-text">{label}</div>
+      {extra && <div className="mt-0.5 text-xs text-slate-text/80">{extra}</div>}
     </div>
   );
 }

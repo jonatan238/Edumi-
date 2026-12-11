@@ -63,10 +63,10 @@ export function PrimerosPasos({ navigate }: { navigate: (to: string) => void }) 
       <ol className="grid gap-2 md:grid-cols-2">
         {steps.map((step) => (
           <li key={step.title} className="flex items-start gap-3 rounded-2xl bg-white/70 p-3">
-            {step.done ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-verde" /> : <Circle size={18} className="mt-0.5 shrink-0 text-silver" />}
+            {step.done ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-verde-texto" /> : <Circle size={18} className="mt-0.5 shrink-0 text-slate-text/70" />}
             <div className="min-w-0 flex-1">
               <div className={`text-sm font-semibold ${step.done ? "text-slate-text line-through" : "text-tinta"}`}>{step.title}</div>
-              <div className="text-[12px] text-slate-text">{step.text}</div>
+              <div className="text-xs text-slate-text">{step.text}</div>
             </div>
             {!step.done && (
               <Button variant="soft" className="h-7 shrink-0" onClick={() => navigate(step.page)}>

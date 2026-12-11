@@ -9,7 +9,7 @@ export function TutorialLink() {
       <button
         type="button"
         onClick={start}
-        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] text-slate-text transition hover:bg-white/70 hover:text-tinta"
+        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-slate-text transition hover:bg-white/70 hover:text-tinta"
       >
         <Compass size={12} />
         {estado === "completado" ? "Repetir el tutorial" : "Ver el tutorial"}

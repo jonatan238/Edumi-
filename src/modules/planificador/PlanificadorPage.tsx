@@ -17,9 +17,9 @@ interface Activity {
 const PHASES: Activity["phase"][] = ["Inicio", "Desarrollo", "Cierre"];
 const CATEGORY_TONE: Record<string, string> = {
   clase: "bg-sky-hint/80 text-tinta",
-  actividad: "bg-violeta/15 text-tinta",
+  actividad: "bg-sky-hint text-tinta",
   materia: "bg-mist text-tinta",
-  entrega: "bg-naranja/15 text-tinta",
+  entrega: "bg-rosa/12 text-tinta",
   examen: "bg-rosa/15 text-tinta",
   personal: "bg-white text-tinta border border-mist",
 };
@@ -121,7 +121,7 @@ export default function PlanificadorPage({ params }: PageProps) {
               Hoy
             </Button>
           </div>
-          <div className="mb-1.5 grid grid-cols-[repeat(7,minmax(0,1fr))] gap-1 text-center text-[11px] font-semibold text-slate-text sm:gap-1.5 sm:text-xs">
+          <div className="mb-1.5 grid grid-cols-[repeat(7,minmax(0,1fr))] gap-1 text-center text-xs font-semibold text-slate-text sm:gap-1.5 sm:text-xs">
             {DAY_NAMES.map((name) => (
               <span key={name}>{name}</span>
             ))}
@@ -141,7 +141,7 @@ export default function PlanificadorPage({ params }: PageProps) {
                     type="button"
                     onClick={() => setEditing({ open: true, event: null, day })}
                     aria-label={`Nuevo evento el ${day.getDate()}`}
-                    className={`mb-1 w-full px-1 text-left text-xs ${inMonth ? "font-display font-semibold text-tinta" : "text-silver"}`}
+                    className={`mb-1 w-full px-1 text-left text-xs ${inMonth ? "font-display font-semibold text-tinta" : "text-slate-text/70"}`}
                   >
                     {day.getDate()}
                   </button>
@@ -157,12 +157,12 @@ export default function PlanificadorPage({ params }: PageProps) {
                         type="button"
                         onClick={() => setEditing({ open: true, event: e })}
                         title={`${time(e)} · ${String(e.title)}`}
-                        className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[12px] transition hover:brightness-95 ${CATEGORY_TONE[String(e.category)] ?? ""}`}
+                        className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-xs transition hover:brightness-95 ${CATEGORY_TONE[String(e.category)] ?? ""}`}
                       >
                         {time(e)} {String(e.title)}
                       </button>
                     ))}
-                    {list.length > 3 && <span className="block px-1 text-[12px] text-slate-text">+{list.length - 3} más</span>}
+                    {list.length > 3 && <span className="block px-1 text-xs text-slate-text">+{list.length - 3} más</span>}
                   </div>
                 </div>
               );
@@ -183,7 +183,7 @@ export default function PlanificadorPage({ params }: PageProps) {
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <span className="section-label">Planificaciones</span>
-                <p className="mt-0.5 text-[12px] text-slate-text">Cada una es el plan de una clase: objetivos, contenidos y actividades con sus tiempos.</p>
+                <p className="mt-0.5 text-xs text-slate-text">Cada una es el plan de una clase: objetivos, contenidos y actividades con sus tiempos.</p>
               </div>
               <Button variant="soft" className="h-8" icon={<Plus size={14} />} onClick={createPlan} data-tutorial="plan-nueva">
                 Nueva planificación
@@ -214,7 +214,7 @@ export default function PlanificadorPage({ params }: PageProps) {
       </div>
 
       <Modal open={templatesOpen} title="Plantillas de clase" onClose={() => setTemplatesOpen(false)}>
-        <p className="mb-3 text-[12px] text-slate-text">
+        <p className="mb-3 text-xs text-slate-text">
           Una plantilla guarda la estructura de una clase para reutilizarla. «Usar» crea una planificación nueva a partir de ella.
         </p>
         {templates.rows.length === 0 ? (
@@ -359,7 +359,7 @@ function PlanEditor({ plan, courses, units }: { plan: Row; courses: Row[]; units
       <section>
         <div className="mb-2 flex items-center justify-between">
           <span className="section-label">Constructor de clase</span>
-          <span className={`text-xs font-semibold ${over ? "text-rosa" : "text-verde"}`}>
+          <span className={`text-xs font-semibold ${over ? "text-rosa-texto" : "text-verde-texto"}`}>
             Total {total} de {duration || "—"} min
           </span>
         </div>
@@ -368,7 +368,7 @@ function PlanEditor({ plan, courses, units }: { plan: Row; courses: Row[]; units
             <div className={`h-full rounded-full ${over ? "bg-rosa" : "bg-verde"}`} style={{ width: `${Math.min(100, (total / duration) * 100)}%` }} />
           </div>
         )}
-        {over && <p className="mb-3 text-xs text-rosa">La suma de las actividades supera la duración prevista en {total - duration} min.</p>}
+        {over && <p className="mb-3 text-xs text-rosa-texto">La suma de las actividades supera la duración prevista en {total - duration} min.</p>}
         <ul className="space-y-2">
           {activities.map((a, i) => (
             <li key={i} className="flex items-center gap-3 rounded-2xl bg-white/75 px-4 py-2.5">
@@ -417,7 +417,7 @@ function PlanEditor({ plan, courses, units }: { plan: Row; courses: Row[]; units
             Guardar como plantilla
           </Button>
         </div>
-        {notice && <span className={`text-[12px] ${notice.ok ? "text-verde" : "text-rosa"}`}>{notice.text}</span>}
+        {notice && <span className={`text-xs ${notice.ok ? "text-verde-texto" : "text-rosa-texto"}`}>{notice.text}</span>}
       </div>
       <ErrorNotice message={error} />
       <PrintablePlan name={String(d.name ?? "")} starts={String(d.starts_at ?? "")} duration={Number(d.duration_min ?? 0)} objectives={String(d.objectives ?? "")} contents={String(d.contents ?? "")} activities={activities} closing={String(d.closing ?? "")} resources={String(d.resources ?? "")} />
@@ -431,7 +431,7 @@ function PrintablePlan(props: { name: string; starts: string; duration: number; 
   return (
     <div id="print-sheet" className="print-only">
       <div className="font-display text-xl font-semibold">{props.name || "Plan de clase"}</div>
-      <div className="text-[12px]">
+      <div className="text-xs">
         {props.starts ? new Date(props.starts).toLocaleString("es") : ""}
         {props.duration ? ` · ${props.duration} min` : ""}
       </div>

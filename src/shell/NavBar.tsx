@@ -175,7 +175,7 @@ function BrandButton({ onClick }: { onClick: () => void }) {
       {...hover}
       className="relative flex items-center gap-2 rounded-full py-0.5 pl-0.5 text-tinta"
     >
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-hint text-azul">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-hint text-azul-texto">
         <GraduationCap size={16} strokeWidth={2} />
       </span>
       <span className="hidden font-display text-sm font-semibold md:inline">Edumi</span>
@@ -206,7 +206,7 @@ function NavItem({
       onClick={onClick}
       {...hover}
       className={`group relative flex h-8 shrink-0 items-center gap-1.5 rounded-full transition-colors duration-300 ${
-        active ? "px-3 text-[12px] font-semibold text-tinta" : "w-8 justify-center text-slate-text"
+        active ? "px-3 text-xs font-semibold text-tinta" : "w-8 justify-center text-slate-text"
       }`}
     >
       {/* Al quedar seleccionado, el ícono y su texto hacen un pequeño rebote. */}
@@ -215,7 +215,7 @@ function NavItem({
         {active && <span className="hidden md:inline">{label}</span>}
       </span>
       {!active && (
-        <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-tinta px-2 py-0.5 text-[12px] text-white opacity-0 transition-opacity group-hover:opacity-100">
+        <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-tinta px-2 py-0.5 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
           {label}
         </span>
       )}

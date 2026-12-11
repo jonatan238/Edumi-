@@ -213,7 +213,7 @@ function UpdatesSection({ onError, version }: { onError: (m: string | null) => v
         <Button variant="secondary" onClick={check} disabled={busy}>
           Buscar actualizaciones
         </Button>
-        {status && !status.available && <span className="text-verde">Estás en la última versión.</span>}
+        {status && !status.available && <span className="text-verde-texto">Estás en la última versión.</span>}
         {status?.available && (
           <>
             <span>Hay una versión nueva: <strong>{status.version}</strong></span>
@@ -223,7 +223,7 @@ function UpdatesSection({ onError, version }: { onError: (m: string | null) => v
           </>
         )}
       </div>
-      {status?.available && status.notes && <p className="whitespace-pre-line text-[12px] text-slate-text">{status.notes}</p>}
+      {status?.available && status.notes && <p className="whitespace-pre-line text-xs text-slate-text">{status.notes}</p>}
     </div>
   );
 }
@@ -287,15 +287,15 @@ function BackupCard({ onError }: { onError: (m: string | null) => void }) {
           <div className="mt-1 text-sm">
             {last ? `Último respaldo: ${new Date(last.modified_ms).toLocaleString("es")} · ${formatBytes(last.bytes)}` : "Todavía no hay respaldos."}
           </div>
-          {folder && <div className="mt-0.5 break-all text-[12px] text-slate-text">Carpeta: {folder}</div>}
+          {folder && <div className="mt-0.5 break-all text-xs text-slate-text">Carpeta: {folder}</div>}
         </div>
         <Button variant="primary" icon={<DownloadCloud size={13} />} onClick={create} disabled={busy}>
           Crear respaldo ahora
         </Button>
       </div>
-      {info && <p className="text-[12px] text-verde">{info}</p>}
+      {info && <p className="text-xs text-verde-texto">{info}</p>}
       {backups.length > 0 && (
-        <ul className="max-h-48 space-y-1 overflow-y-auto scroll-thin text-[12px]">
+        <ul className="max-h-48 space-y-1 overflow-y-auto scroll-thin text-xs">
           {backups.map((b) => (
             <li key={b.name} className="flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 hover:bg-white">
               <span className="truncate">

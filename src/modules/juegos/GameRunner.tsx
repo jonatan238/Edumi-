@@ -128,7 +128,7 @@ function MemoryGame({ members, title }: { members: Member[]; title: string }) {
           );
         })}
       </div>
-      {done && <p className="text-center font-display text-lg font-semibold text-verde">¡Terminaron en {moves} jugadas!</p>}
+      {done && <p className="text-center font-display text-lg font-semibold text-verde-texto">¡Terminaron en {moves} jugadas!</p>}
     </Frame>
   );
 }
@@ -202,8 +202,8 @@ function HangmanGame({ members, title }: { members: Member[]; title: string }) {
           <div className="text-center text-sm font-semibold text-slate-text lg:text-left">
             Letras erradas: {wrong.join(" ") || "ninguna"}
           </div>
-          {won && <p className="text-center font-display text-lg font-semibold text-verde lg:text-left">¡Muy bien!</p>}
-          {lost && <p className="text-center font-display text-lg font-semibold text-rosa lg:text-left">Era {current.word}</p>}
+          {won && <p className="text-center font-display text-lg font-semibold text-verde-texto lg:text-left">¡Muy bien!</p>}
+          {lost && <p className="text-center font-display text-lg font-semibold text-rosa-texto lg:text-left">Era {current.word}</p>}
           <div className="grid grid-cols-7 gap-2.5 sm:grid-cols-9">
             {LETTERS.map((l) => {
               const used = guessed.includes(l);
@@ -333,8 +333,8 @@ function SentenceGame({ members, title }: { members: Member[]; title: string }) 
           <Button variant="primary" onClick={check} disabled={pool.length > 0}>Comprobar</Button>
           <Button variant="ghost" icon={<RotateCcw size={13} />} onClick={() => { setOrder([]); setResult(null); }}>Reiniciar</Button>
         </div>
-        {result === "ok" && <p className="font-display text-lg font-semibold text-verde">¡Correcto!</p>}
-        {result === "no" && <p className="font-semibold text-rosa">Todavía no está en orden. Probá de nuevo.</p>}
+        {result === "ok" && <p className="font-display text-lg font-semibold text-verde-texto">¡Correcto!</p>}
+        {result === "no" && <p className="font-semibold text-rosa-texto">Todavía no está en orden. Probá de nuevo.</p>}
       </div>
     </Frame>
   );
@@ -377,7 +377,7 @@ function TabooGame({ members, title }: { members: Member[]; title: string }) {
               <Button variant="primary" onClick={() => { setScore((s) => s + 1); next(); }}>¡Adivinaron!</Button>
               <Button variant="secondary" onClick={() => { setPassed((p) => p + 1); next(); }}>Pasar</Button>
             </div>
-            <p className="text-[12px] text-slate-text">Pasadas: {passed}</p>
+            <p className="text-xs text-slate-text">Pasadas: {passed}</p>
           </>
         ) : null}
       </div>
@@ -427,7 +427,7 @@ function JeopardyGame({ members, title }: { members: Member[]; title: string }) 
     <Frame title={title} actions={teams.map((t) => <Chip key={t.id} tone="mist">{t.name}: {points[t.id] ?? 0}</Chip>)}>
       <div className="grid flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
         {columns.map(([cat]) => (
-          <div key={cat} className="grid place-items-center rounded-xl bg-tinta px-2 py-2 text-center text-[12px] font-semibold text-white">{cat}</div>
+          <div key={cat} className="grid place-items-center rounded-xl bg-tinta px-2 py-2 text-center text-xs font-semibold text-white">{cat}</div>
         ))}
         {POINT_STEPS.map((value, row) =>
           columns.map(([cat, list], col) => {
@@ -441,7 +441,7 @@ function JeopardyGame({ members, title }: { members: Member[]; title: string }) 
                 type="button"
                 disabled={isUsed}
                 onClick={() => choose(col, row, cat, item)}
-                className={`h-16 rounded-xl font-display text-xl font-semibold transition ${isUsed ? "bg-mist text-silver" : "glass text-azul hover:-translate-y-0.5"}`}
+                className={`h-16 rounded-xl font-display text-xl font-semibold transition ${isUsed ? "bg-mist text-silver" : "glass text-azul-texto hover:-translate-y-0.5"}`}
               >
                 {isUsed ? "" : value}
               </button>
@@ -454,7 +454,7 @@ function JeopardyGame({ members, title }: { members: Member[]; title: string }) 
           <div className="font-display text-lg font-semibold">{open.q}</div>
           {revealed ? (
             <div className="text-sm">
-              <span className="font-semibold text-verde">Respuesta: </span>{open.a}
+              <span className="font-semibold text-verde-texto">Respuesta: </span>{open.a}
               {open.explanation && <p className="text-slate-text">{open.explanation}</p>}
             </div>
           ) : (

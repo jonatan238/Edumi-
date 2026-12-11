@@ -65,7 +65,7 @@ export default function AsistentePage(_props: PageProps) {
             <Empty>Creá una conversación para empezar.</Empty>
           )}
           <div className="mt-auto flex flex-col items-center gap-3 pt-10 text-center">
-            <span className="grid h-14 w-14 place-items-center rounded-full bg-violeta/15 text-violeta">
+            <span className="grid h-14 w-14 place-items-center rounded-full bg-violeta/15 text-violeta-texto">
               <Sparkles size={24} />
             </span>
             <p className="max-w-md text-sm text-slate-text">

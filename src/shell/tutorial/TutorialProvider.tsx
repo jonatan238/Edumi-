@@ -245,7 +245,7 @@ function TutorialOverlay({
           <span className="section-label">
             Paso {index + 1} de {TUTORIAL_STEPS.length}
           </span>
-          <Button variant="ghost" className="h-7 px-2 text-[12px]" onClick={() => onFinish("omitido")}>
+          <Button variant="ghost" className="h-7 px-2 text-xs" onClick={() => onFinish("omitido")}>
             Saltear
           </Button>
         </div>

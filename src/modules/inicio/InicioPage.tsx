@@ -65,10 +65,10 @@ export default function InicioPage({ navigate }: PageProps) {
   }, [games.rows, plans.rows]);
 
   const quick = [
-    { label: "Ruleta", icon: Dices, page: "ruleta", tone: "bg-naranja/15 text-naranja" },
-    { label: "Trivia", icon: Gamepad2, page: "juegos", tone: "bg-violeta/15 text-violeta" },
-    { label: "Temporizador", icon: Timer, page: "modo-clase", tone: "bg-verde/15 text-verde" },
-    { label: "Modo clase", icon: Play, page: "modo-clase", tone: "bg-azul/15 text-azul" },
+    { label: "Ruleta", icon: Dices, page: "ruleta", tone: "bg-verde/15 text-verde-texto" },
+    { label: "Trivia", icon: Gamepad2, page: "juegos", tone: "bg-sky-hint text-azul-texto" },
+    { label: "Temporizador", icon: Timer, page: "modo-clase", tone: "bg-verde/15 text-verde-texto" },
+    { label: "Modo clase", icon: Play, page: "modo-clase", tone: "bg-azul/15 text-azul-texto" },
   ];
 
   return (
@@ -108,7 +108,7 @@ export default function InicioPage({ navigate }: PageProps) {
               {upcomingClasses.map((e) => (
                 <li key={e.id} className="flex items-center justify-between gap-3 py-3">
                   <span className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 place-items-center rounded-2xl bg-sky-hint text-azul">
+                    <span className="grid h-10 w-10 place-items-center rounded-2xl bg-sky-hint text-azul-texto">
                       <GraduationCap size={18} />
                     </span>
                     <span className="font-medium">{String(e.title)}</span>

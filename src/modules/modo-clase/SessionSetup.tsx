@@ -11,6 +11,7 @@ import { takePendingTeams, type HandoffTeam } from "../../lib/handoff";
 import { TEAM_PRESETS } from "../../domain/trivia";
 import type { MonitorInfo } from "../../domain/types";
 import { Button, Card, Chip, ErrorNotice, Field, PageHeader, Select, TextInput, Toggle, Empty } from "../../ui";
+import { LiveStrip } from "./LiveStrip";
 import type { Row } from "../../lib/db";
 
 interface Props {
@@ -123,6 +124,12 @@ export function SessionSetup({ initialGameId, navigate }: Props) {
         title="Modo clase"
         subtitle="Controlá la actividad desde esta pantalla. El alumnado ve solo lo que proyectás."
       />
+      <LiveStrip
+        active={false}
+        title="Elegí una actividad para empezar"
+        detail="Lo que proyectes aparece en el monitor del proyector."
+        aside={<Chip tone={monitors.length > 0 ? "green" : "mist"}>{monitors.length > 0 ? "Proyector disponible" : "Sin monitores detectados"}</Chip>}
+      />
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <Card>
           <div className="mb-4 flex items-center justify-between">
@@ -133,7 +140,7 @@ export function SessionSetup({ initialGameId, navigate }: Props) {
           </div>
           {playable.length === 0 ? (
             <Empty>
-              Todavía no hay trivias. Creá una en <button className="font-semibold text-azul" onClick={() => navigate("juegos")}>Juegos</button>.
+              Todavía no hay trivias. Creá una en <button className="font-semibold text-azul-texto" onClick={() => navigate("juegos")}>Juegos</button>.
             </Empty>
           ) : (
             <div className="space-y-5">
@@ -169,7 +176,7 @@ export function SessionSetup({ initialGameId, navigate }: Props) {
                 <TextInput type="number" min={0} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
               </Field>
               <div className="flex flex-wrap items-center gap-3">
-                <Button variant="primary" icon={<Play size={16} fill="currentColor" />} disabled={!game || busy} onClick={start}>
+                <Button className="h-12 px-6 text-[15px]" variant="primary" icon={<Play size={16} fill="currentColor" />} disabled={!game || busy} onClick={start}>
                   Iniciar trivia
                 </Button>
                 <label className="flex items-center gap-2 text-sm text-slate-text">
@@ -190,7 +197,7 @@ export function SessionSetup({ initialGameId, navigate }: Props) {
               <Field label="Minutos" className="w-32">
                 <TextInput type="number" min={1} value={timerMinutes} onChange={(e) => setTimerMinutes(e.target.value)} />
               </Field>
-              <Button variant="soft" disabled={busy} onClick={startTimer}>
+              <Button className="h-11 px-5 text-[15px]" variant="soft" disabled={busy} onClick={startTimer}>
                 Iniciar temporizador
               </Button>
             </div>

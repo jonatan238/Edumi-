@@ -14,10 +14,22 @@
   --color-verde: #10b981;
   --color-violeta: #8b5cf6;
   --color-rosa: #f43f5e;
+  /* Versiones oscuras de los acentos para TEXTO sobre fondo claro (contraste AA). Los colores de relleno no cambian. */
+  --color-azul-texto: #1d4ed8;
+  --color-verde-texto: #047857;
+  --color-rosa-texto: #be123c;
+  --color-naranja-texto: #c2410c;
+  --color-violeta-texto: #6d28d9;
 
   --font-display: "Unbounded", "Plus Jakarta Sans", system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --radius-card: 22px;
+  /* Escala de texto: el mínimo del sistema es 13 px (antes había 11 y 12 px sueltos). */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.3rem;
+  /* Bordes y sombras de tarjetas: un solo lugar para cambiarlos. */
+  --color-line: rgba(100, 116, 139, 0.38);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06), 0 14px 32px -18px rgba(30, 41, 59, 0.32);
   --ease-liquid: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
@@ -108,13 +120,12 @@
     background: linear-gradient(145deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.66));
     backdrop-filter: blur(16px) saturate(160%);
     -webkit-backdrop-filter: blur(16px) saturate(160%);
-    border: 1px solid rgba(100, 116, 139, 0.38);
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.95),
       inset 0 -1px 0 rgba(148, 163, 184, 0.12),
-      0 1px 2px rgba(15, 23, 42, 0.06),
-      0 14px 32px -18px rgba(30, 41, 59, 0.32);
+      var(--shadow-card);
     transition: box-shadow 0.4s var(--ease-liquid), transform 0.4s var(--ease-liquid);
     overflow: hidden;
   }
@@ -306,6 +317,12 @@ button:not(:disabled),
 @media (prefers-reduced-motion: reduce) {
   .app-bg .blob,
   .glass::before {
+    animation: none;
+  }
+  /* La barra de navegación se mueve sin rebote ni animación de selección. */
+  .nav-indicator,
+  .nav-select {
+    transition: none;
     animation: none;
   }
 }

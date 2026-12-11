@@ -70,14 +70,14 @@ export function GameQuestions({ game, onError, onCollection }: { game: Row; onEr
       <div className="flex items-center justify-between">
         <span className="section-label">Preguntas del juego · {members.length}</span>
       </div>
-      <p className="text-[12px] text-slate-text">{spec.help}</p>
+      <p className="text-xs text-slate-text">{spec.help}</p>
 
       {members.length > 0 && (
         <ul className="max-h-48 space-y-1 overflow-y-auto scroll-thin">
           {members.map((it) => {
             const d = JSON.parse(typeof it.data === "string" ? it.data : "{}") as Record<string, unknown>;
             return (
-              <li key={it.id} className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-1.5 text-[12px]">
+              <li key={it.id} className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-1.5 text-xs">
                 <span className="min-w-0 truncate">{titleOf(d, spec.title)}</span>
                 <button type="button" aria-label="Quitar pregunta" onClick={() => remove(String(it.id))} className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-slate-text hover:bg-rosa hover:text-white">
                   <Trash2 size={12} />
@@ -89,7 +89,7 @@ export function GameQuestions({ game, onError, onCollection }: { game: Row; onEr
       )}
 
       <div className="space-y-2 rounded-xl border border-dashed border-silver p-3">
-        <div className="text-[12px] font-semibold">Agregar una pregunta</div>
+        <div className="text-xs font-semibold">Agregar una pregunta</div>
         {fields.map((f) => {
           if (f.key === "valor") {
             return (

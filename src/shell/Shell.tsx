@@ -113,7 +113,7 @@ export default function Shell() {
           <Shortcut keys="F11" text="Pantalla completa" />
           <Shortcut keys="?" text="Mostrar esta ayuda" />
           <Shortcut keys="Esc" text="Cerrar ventanas y la ruleta en pantalla grande" />
-          <li className="pt-2 text-[12px] font-semibold text-slate-text">En Modo clase</li>
+          <li className="pt-2 text-xs font-semibold text-slate-text">En Modo clase</li>
           <Shortcut keys="← →" text="Pregunta anterior o siguiente" />
           <Shortcut keys="Espacio" text="Revelar la respuesta" />
           <Shortcut keys="P" text="Pausar o iniciar el tiempo" />
@@ -130,7 +130,7 @@ function Shortcut({ keys, text }: { keys: string; text: string }) {
   return (
     <li className="flex items-center justify-between gap-4">
       <span className="text-slate-text">{text}</span>
-      <kbd className="rounded-md bg-white px-2 py-0.5 font-mono text-[12px] shadow-sm">{keys}</kbd>
+      <kbd className="rounded-md bg-white px-2 py-0.5 font-mono text-xs shadow-sm">{keys}</kbd>
     </li>
   );
 }

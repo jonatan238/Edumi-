@@ -158,7 +158,7 @@ export default function MaterialPage() {
         }
       />
       <ErrorNotice message={error} />
-      {report && <p className="mb-3 rounded-xl bg-verde/10 px-3 py-2 text-[12px] text-verde">{report}</p>}
+      {report && <p className="mb-3 rounded-xl bg-verde/10 px-3 py-2 text-xs text-verde-texto">{report}</p>}
 
       <div className="mt-3 grid gap-4 xl:grid-cols-[210px_1fr_290px]">
         <Card className="space-y-2 p-4">
@@ -187,7 +187,7 @@ export default function MaterialPage() {
             <button
               type="button"
               onClick={() => setPending({ kind: "collection", row: currentCollection })}
-              className="mt-3 flex w-full items-center gap-2 px-3 text-xs text-rosa hover:underline"
+              className="mt-3 flex w-full items-center gap-2 px-3 text-xs text-rosa-texto hover:underline"
             >
               <Trash2 size={12} /> Eliminar colección
             </button>
@@ -228,7 +228,7 @@ export default function MaterialPage() {
                         >
                           <Chip tone="mist">{ITEM_TYPE_LABELS[it.item_type as ItemType] ?? String(it.item_type)}</Chip>
                           <span className="min-w-0 flex-1 truncate text-sm">{main}</span>
-                          {bool(it.favorite) && <span className="text-xs text-naranja">★</span>}
+                          {bool(it.favorite) && <span className="text-xs text-azul-texto">★</span>}
                           <span className="text-xs text-slate-text">{String(it.level || "")}</span>
                         </button>
                       </li>
@@ -276,9 +276,9 @@ export default function MaterialPage() {
               </Field>
             </div>
             {sheet && sheet.exercises.length > 0 ? (
-              <div id="print-sheet" className="max-h-72 overflow-y-auto rounded-xl bg-white p-4 text-[12px] leading-relaxed text-tinta scroll-thin">
+              <div id="print-sheet" className="max-h-72 overflow-y-auto rounded-xl bg-white p-4 text-xs leading-relaxed text-tinta scroll-thin">
                 <div className="font-display text-base font-semibold">{sheet.title}</div>
-                {courseName && <div className="text-[12px] text-slate-text">{courseName}</div>}
+                {courseName && <div className="text-xs text-slate-text">{courseName}</div>}
                 <p className="my-2 italic text-slate-text">{sheet.instructions}</p>
                 <ol className="space-y-2">
                   {sheet.exercises.map((e, i) => (
@@ -287,7 +287,7 @@ export default function MaterialPage() {
                 </ol>
               </div>
             ) : (
-              <p className="text-[12px] text-slate-text">No hay ítems de este tipo en la colección. Cambiá el tipo o agregá ítems.</p>
+              <p className="text-xs text-slate-text">No hay ítems de este tipo en la colección. Cambiá el tipo o agregá ítems.</p>
             )}
             <div className="grid grid-cols-2 gap-2">
               <Button variant="primary" disabled={!sheet || sheet.exercises.length === 0} onClick={() => window.print()}>
@@ -510,7 +510,7 @@ function ItemEditor({
       </div>
 
       {problems.length > 0 && (
-        <div className="rounded-2xl bg-naranja/10 px-4 py-3 text-xs text-naranja">{problems.join(" ")}</div>
+        <div className="rounded-2xl bg-rosa/10 px-4 py-3 text-xs text-rosa-texto">{problems.join(" ")}</div>
       )}
       <ErrorNotice message={error} />
       <div className="flex justify-between pt-2">

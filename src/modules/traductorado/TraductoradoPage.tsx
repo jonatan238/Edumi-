@@ -79,14 +79,14 @@ function WorkSpace() {
         <div>
           <div className="section-label mb-2">Términos del glosario en el texto · {found.length}</div>
           {found.length === 0 ? (
-            <p className="text-[12px] text-slate-text">Pegá un texto en inglés: si aparece un término de tu glosario, se muestra acá.</p>
+            <p className="text-xs text-slate-text">Pegá un texto en inglés: si aparece un término de tu glosario, se muestra acá.</p>
           ) : (
             <ul className="max-h-56 space-y-1.5 overflow-y-auto scroll-thin">
               {found.map((e) => (
-                <li key={e.id} className="rounded-xl bg-white/80 px-3 py-2 text-[12px]">
+                <li key={e.id} className="rounded-xl bg-white/80 px-3 py-2 text-xs">
                   <span className="font-semibold">{String(e.term)}</span>
                   <span className="text-slate-text"> → {String(e.equivalent)}</span>
-                  {String(e.notes ?? "") !== "" && <div className="text-[12px] text-slate-text">{String(e.notes)}</div>}
+                  {String(e.notes ?? "") !== "" && <div className="text-xs text-slate-text">{String(e.notes)}</div>}
                 </li>
               ))}
             </ul>
@@ -199,7 +199,7 @@ function Glossary() {
             Exportar CSV
           </Button>
         </div>
-        {report && <p className="text-[12px] text-verde">{report}</p>}
+        {report && <p className="text-xs text-verde-texto">{report}</p>}
         <div className="flex gap-2">
           <TextInput placeholder="Buscar término o equivalencia…" value={query} onChange={(e) => setQuery(e.target.value)} />
           <Button variant="primary" className="h-10 px-3" icon={<Plus size={16} />} onClick={() => setCreating(true)} aria-label="Nuevo término" />
@@ -221,7 +221,7 @@ function Glossary() {
                     <span className="block truncate font-semibold">{String(e.term)}</span>
                     <span className="block truncate text-xs text-slate-text">{String(e.equivalent)}</span>
                   </span>
-                  {bool(e.favorite) && <Star size={14} className="shrink-0 text-naranja" fill="currentColor" />}
+                  {bool(e.favorite) && <Star size={14} className="shrink-0 text-azul-texto" fill="currentColor" />}
                 </button>
               </li>
             ))}

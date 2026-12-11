@@ -109,17 +109,17 @@ export default function AcademicaPage(_props: PageProps) {
               const dayTasks = tasks.rows.filter((t) => sameDay(t.due_date as string | null, day) && t.status !== "hecha");
               const dayExams = evaluations.rows.filter((e) => sameDay(String(e.date), day));
               return (
-                <div key={day.toISOString()} className={`min-h-[72px] rounded-xl p-1.5 ${inMonth ? "bg-white/70" : "bg-white/30 text-silver"} ${isToday ? "ring-2 ring-azul/50" : ""}`}>
-                  <div className={`text-xs font-semibold ${isToday ? "text-azul" : ""}`}>{day.getDate()}</div>
+                <div key={day.toISOString()} className={`min-h-[72px] rounded-xl p-1.5 ${inMonth ? "bg-white/70" : "bg-white/30 text-slate-text/70"} ${isToday ? "ring-2 ring-azul/50" : ""}`}>
+                  <div className={`text-xs font-semibold ${isToday ? "text-azul-texto" : ""}`}>{day.getDate()}</div>
                   <div className="mt-1 flex flex-wrap gap-1">
                     {dayEvents.slice(0, 2).map((e) => (
                       <span key={e.id} className="block h-1.5 w-1.5 rounded-full bg-azul" title={String(e.title)} />
                     ))}
                     {dayTasks.map((t) => (
-                      <span key={t.id} className="block h-1.5 w-1.5 rounded-full bg-naranja" title={String(t.title)} />
+                      <span key={t.id} className="block h-1.5 w-1.5 rounded-full bg-rosa" title={String(t.title)} />
                     ))}
                     {dayExams.map((e) => (
-                      <span key={e.id} className="block h-1.5 w-1.5 rounded-full bg-violeta" title={String(e.title)} />
+                      <span key={e.id} className="block h-1.5 w-1.5 rounded-full bg-tinta" title={String(e.title)} />
                     ))}
                   </div>
                 </div>
@@ -128,8 +128,8 @@ export default function AcademicaPage(_props: PageProps) {
           </div>
           <div className="mt-4 flex gap-4 text-xs text-slate-text">
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-azul" /> Clases y eventos</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-naranja" /> Entregas</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-violeta" /> Exámenes</span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rosa" /> Entregas</span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-tinta" /> Exámenes</span>
           </div>
         </Card>
 
@@ -148,7 +148,7 @@ export default function AcademicaPage(_props: PageProps) {
                   </div>
                 </div>
                 <Chip tone={PRIORITY_TONE[String(t.priority)] ?? "mist"}>{String(t.priority)}</Chip>
-                <button type="button" onClick={() => setTrashTask(t)} className="text-xs text-rosa hover:underline">
+                <button type="button" onClick={() => setTrashTask(t)} className="text-xs text-rosa-texto hover:underline">
                   Quitar
                 </button>
               </div>
