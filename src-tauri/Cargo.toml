@@ -1,6 +1,6 @@
 [package]
 name = "edumi"
-version = "0.1.10"
+version = "0.1.11"
 description = "Edumi: herramientas para la clase de inglés"
 authors = ["Edumi"]
 edition = "2021"
