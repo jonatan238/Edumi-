@@ -4,6 +4,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { db } from "../lib/db";
+import { updateOnLaunch } from "../lib/updates";
 import "./StartupScreen.css";
 
 /** Tiempo mínimo en pantalla: evita que la carga parpadee cuando la base responde al instante. */
@@ -12,6 +13,7 @@ const MIN_SHOW_MS = 800;
 /** Muestra la pantalla de carga hasta que la base responde, y luego la app. Dentro de la misma ventana. */
 export function StartupGate({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
 
   useEffect(() => {
     const started = Date.now();
@@ -19,15 +21,16 @@ export function StartupGate({ children }: { children: ReactNode }) {
       const wait = Math.max(0, MIN_SHOW_MS - (Date.now() - started));
       setTimeout(() => setReady(true), wait);
     };
+    // Primero busca actualizaciones (cada vez que se abre), luego carga la base.
     // Si la base falla, igual se abre la app: cada pantalla muestra su propio error.
-    db.settings().then(finish, finish);
+    updateOnLaunch(setNote).finally(() => db.settings().then(finish, finish));
   }, []);
 
-  if (!ready) return <StartupScreen />;
+  if (!ready) return <StartupScreen note={note} />;
   return <>{children}</>;
 }
 
-export function StartupScreen() {
+export function StartupScreen({ note }: { note?: string | null }) {
   return (
     <div role="status" aria-label="Cargando Edumi" className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-6">
       <div className="app-bg" aria-hidden />
@@ -42,7 +45,7 @@ export function StartupScreen() {
         </div>
         <div className="text-center">
           <p className="font-display text-xl text-tinta">Edumi</p>
-          <p className="mt-1 text-sm text-slate-text">Preparando tu clase…</p>
+          <p className="mt-1 text-sm text-slate-text">{note ?? "Preparando tu clase…"}</p>
         </div>
       </div>
     </div>
