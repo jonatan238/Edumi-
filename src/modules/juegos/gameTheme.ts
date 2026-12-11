@@ -21,7 +21,7 @@ export const GAME_THEMES: Record<string, Palette> = {
   detectar_errores: { solid: "#6366F1", pastel: "#E0E7FF", blob1: "#A5B4FC", blob2: "#C7D2FE", ink: "#3730A3" },
   jeopardy: { solid: "#06B6D4", pastel: "#CFFAFE", blob1: "#67E8F9", blob2: "#A5F3FC", ink: "#155E75" },
   memory: { solid: "#E11D48", pastel: "#FFE4E6", blob1: "#FDA4AF", blob2: "#FECDD3", ink: "#9F1239" },
-  ahorcado: { solid: "#64748B", pastel: "#F1F5F9", blob1: "#CBD5E1", blob2: "#E2E8F0", ink: "#334155" },
+  ahorcado: { solid: "#EA580C", pastel: "#FFEDD5", blob1: "#FDBA74", blob2: "#FED7AA", ink: "#9A3412" },
   taboo: { solid: "#0D9488", pastel: "#CCFBF1", blob1: "#5EEAD4", blob2: "#99F6E4", ink: "#115E59" },
 };
 

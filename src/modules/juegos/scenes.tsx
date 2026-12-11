@@ -17,11 +17,14 @@ export const SCENE_OF_KIND: Record<string, SceneKind> = {
 
 export const sceneOf = (kind: string): SceneKind => SCENE_OF_KIND[kind] ?? "dia";
 
-/** Escenario SVG: se estira al ancho y mantiene el alto de su contenedor. Las animaciones están en games.css. */
+/**
+ * Escenario en franja ancha (viewBox 1000×140). Se ancla abajo (xMidYMax): lo importante del dibujo
+ * está en la mitad inferior, que es la que siempre se ve aunque el encabezado sea bajo o muy ancho.
+ */
 export function GameScene({ scene, className = "" }: { scene: SceneKind; className?: string }) {
   const uid = useId().replace(/:/g, "");
   return (
-    <svg viewBox="0 0 400 160" preserveAspectRatio="xMidYMid slice" className={`absolute inset-0 h-full w-full ${className}`} aria-hidden>
+    <svg viewBox="0 0 1000 140" preserveAspectRatio="xMidYMax slice" className={`absolute inset-0 h-full w-full ${className}`} aria-hidden>
       <defs>
         <linearGradient id={`sky-${uid}`} x1="0" y1="0" x2="0" y2="1">
           {scene === "dia" && (<><stop offset="0" stopColor="#7dd3fc" /><stop offset="1" stopColor="#e0f2fe" /></>)}
@@ -30,45 +33,46 @@ export function GameScene({ scene, className = "" }: { scene: SceneKind; classNa
           {scene === "espacio" && (<><stop offset="0" stopColor="#1e1b4b" /><stop offset="1" stopColor="#4c1d95" /></>)}
         </linearGradient>
       </defs>
-      <rect width="400" height="160" fill={`url(#sky-${uid})`} />
+      <rect width="1000" height="140" fill={`url(#sky-${uid})`} />
 
       {scene === "dia" && (
         <g>
-          <circle cx="330" cy="56" r="22" fill="#fde047" className="scene-sun" />
-          <g className="scene-cloud" style={{ animationDelay: "0s" }}>
-            <ellipse cx="70" cy="40" rx="30" ry="13" fill="#fff" opacity="0.95" />
-            <ellipse cx="90" cy="34" rx="20" ry="14" fill="#fff" opacity="0.95" />
+          <circle cx="840" cy="80" r="28" fill="#fde047" className="scene-sun" />
+          <g className="scene-cloud">
+            <ellipse cx="180" cy="62" rx="44" ry="16" fill="#fff" opacity="0.95" />
+            <ellipse cx="216" cy="54" rx="28" ry="18" fill="#fff" opacity="0.95" />
           </g>
           <g className="scene-cloud" style={{ animationDelay: "-9s" }}>
-            <ellipse cx="220" cy="28" rx="24" ry="10" fill="#fff" opacity="0.85" />
-            <ellipse cx="236" cy="23" rx="15" ry="11" fill="#fff" opacity="0.85" />
+            <ellipse cx="560" cy="48" rx="34" ry="12" fill="#fff" opacity="0.85" />
+            <ellipse cx="578" cy="42" rx="20" ry="13" fill="#fff" opacity="0.85" />
           </g>
-          <path d="M0 120 Q90 80 190 115 T400 105 V160 H0 Z" fill="#86efac" />
-          <path d="M0 140 Q120 105 240 135 T400 130 V160 H0 Z" fill="#4ade80" />
-          <circle cx="60" cy="128" r="5" fill="#fb7185" />
-          <circle cx="300" cy="134" r="5" fill="#fde047" />
+          <path d="M0 104 Q150 74 320 102 T640 100 T1000 94 V140 H0 Z" fill="#86efac" />
+          <path d="M0 122 Q220 98 460 120 T960 116 V140 H0 Z" fill="#4ade80" />
+          <circle cx="120" cy="130" r="5" fill="#fb7185" />
+          <circle cx="410" cy="132" r="5" fill="#fde047" />
+          <circle cx="730" cy="131" r="5" fill="#fb7185" />
         </g>
       )}
 
       {scene === "mar" && (
         <g>
+          <g className="scene-wave">
+            <path d="M0 92 Q25 80 50 92 T100 92 T150 92 T200 92 T250 92 T300 92 T350 92 T400 92 T450 92 T500 92 T550 92 T600 92 T650 92 T700 92 T750 92 T800 92 T850 92 T900 92 T950 92 T1000 92 V140 H0 Z" fill="#38bdf8" opacity="0.85" />
+          </g>
           <g className="scene-fish" style={{ animationDelay: "0s" }}>
-            <ellipse cx="120" cy="70" rx="16" ry="9" fill="#fb923c" />
-            <path d="M134 70 L146 62 L146 78 Z" fill="#fb923c" />
-            <circle cx="112" cy="68" r="2" fill="#1e293b" />
+            <ellipse cx="260" cy="112" rx="22" ry="12" fill="#fb923c" />
+            <path d="M280 112 L298 102 L298 122 Z" fill="#fb923c" />
+            <circle cx="250" cy="109" r="2.6" fill="#1e293b" />
           </g>
           <g className="scene-fish" style={{ animationDelay: "-4s" }}>
-            <ellipse cx="270" cy="92" rx="12" ry="7" fill="#facc15" />
-            <path d="M258 92 L248 86 L248 98 Z" fill="#facc15" />
-            <circle cx="276" cy="90" r="1.8" fill="#1e293b" />
+            <ellipse cx="700" cy="122" rx="16" ry="9" fill="#facc15" />
+            <path d="M684 122 L672 116 L672 128 Z" fill="#facc15" />
+            <circle cx="708" cy="120" r="2" fill="#1e293b" />
           </g>
-          {[60, 150, 240, 330].map((x, i) => (
-            <circle key={x} cx={x} cy="150" r={3 + (i % 3)} fill="#e0f2fe" opacity="0.7" className="scene-bubble" style={{ animationDelay: `${-i * 1.5}s` }} />
+          {[120, 380, 640, 900].map((x, i) => (
+            <circle key={x} cx={x} cy="134" r={3 + (i % 3)} fill="#e0f2fe" opacity="0.7" className="scene-bubble" style={{ animationDelay: `${-i * 1.5}s` }} />
           ))}
-          <g className="scene-wave">
-            <path d="M0 110 Q25 98 50 110 T100 110 T150 110 T200 110 T250 110 T300 110 T350 110 T400 110 T450 110 V160 H0 Z" fill="#38bdf8" opacity="0.8" />
-          </g>
-          <path d="M0 128 Q25 116 50 128 T100 128 T150 128 T200 128 T250 128 T300 128 T350 128 T400 128 V160 H0 Z" fill="#0ea5e9" />
+          <path d="M0 132 Q250 124 500 132 T1000 130 V140 H0 Z" fill="#0c4a6e" />
         </g>
       )}
 
@@ -76,38 +80,40 @@ export function GameScene({ scene, className = "" }: { scene: SceneKind; classNa
         <g>
           <g className="scene-rays">
             {[0, 45, 90, 135].map((deg) => (
-              <rect key={deg} x="196" y="-40" width="8" height="200" fill="#fef08a" opacity="0.35" transform={`rotate(${deg} 200 40)`} />
+              <rect key={deg} x="496" y="-40" width="8" height="200" fill="#fef08a" opacity="0.35" transform={`rotate(${deg} 500 60)`} />
             ))}
           </g>
-          <circle cx="200" cy="58" r="20" fill="#fde047" />
-          <rect x="70" y="92" width="10" height="40" fill="#92400e" />
-          <circle cx="75" cy="78" r="26" fill="#16a34a" />
-          <rect x="310" y="96" width="10" height="36" fill="#92400e" />
-          <circle cx="315" cy="82" r="22" fill="#15803d" />
-          <path d="M0 150 Q100 120 200 140 T400 135 V160 H0 Z" fill="#65a30d" />
+          <circle cx="500" cy="62" r="22" fill="#fde047" />
+          {[130, 330, 680, 880].map((x, i) => (
+            <g key={x}>
+              <rect x={x - 6} y="92" width="12" height="40" fill="#92400e" />
+              <circle cx={x} cy={84 + (i % 2) * 4} r={28 + (i % 2) * 4} fill={i % 2 ? "#15803d" : "#16a34a"} />
+            </g>
+          ))}
+          <path d="M0 122 Q250 108 500 124 T1000 120 V140 H0 Z" fill="#65a30d" />
           <g className="scene-fly" style={{ animationDelay: "0s" }}>
-            <ellipse cx="0" cy="0" rx="6" ry="4" fill="#f472b6" className="scene-flap" />
-            <ellipse cx="6" cy="0" rx="6" ry="4" fill="#f9a8d4" className="scene-flap" style={{ animationDelay: "-0.3s" }} />
+            <ellipse cx="0" cy="0" rx="7" ry="5" fill="#f472b6" className="scene-flap" />
+            <ellipse cx="8" cy="0" rx="7" ry="5" fill="#f9a8d4" className="scene-flap" style={{ animationDelay: "-0.3s" }} />
           </g>
         </g>
       )}
 
       {scene === "espacio" && (
         <g>
-          {[[30, 20], [90, 40], [150, 14], [210, 52], [260, 18], [370, 30], [340, 70], [60, 80], [180, 90], [300, 110]].map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 2.2 : 1.4} fill="#fff" className="scene-star" style={{ animationDelay: `${-i * 0.4}s` }} />
+          {[[40, 20], [120, 52], [210, 14], [300, 44], [390, 18], [470, 58], [560, 24], [650, 40], [730, 12], [60, 84], [260, 96], [420, 110], [580, 92], [760, 118], [960, 30]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 2.4 : 1.5} fill="#fff" className="scene-star" style={{ animationDelay: `${-i * 0.4}s` }} />
           ))}
           <g className="scene-planet">
-            <circle cx="320" cy="50" r="22" fill="#f59e0b" />
-            <ellipse cx="320" cy="50" rx="36" ry="7" fill="none" stroke="#fde68a" strokeWidth="3" transform="rotate(-14 320 50)" />
+            <circle cx="840" cy="92" r="26" fill="#f59e0b" />
+            <ellipse cx="840" cy="92" rx="42" ry="8" fill="none" stroke="#fde68a" strokeWidth="3" transform="rotate(-14 840 92)" />
           </g>
           <g className="scene-rocket">
-            <path d="M92 120 L100 80 L108 120 Z" fill="#f8fafc" />
-            <ellipse cx="100" cy="98" rx="8" ry="14" fill="#f8fafc" />
-            <circle cx="100" cy="96" r="3" fill="#38bdf8" />
-            <path d="M94 122 Q100 146 106 122 Z" fill="#fb923c" className="scene-flame" />
+            <path d="M192 118 L200 66 L208 118 Z" fill="#f8fafc" />
+            <ellipse cx="200" cy="90" rx="10" ry="18" fill="#f8fafc" />
+            <circle cx="200" cy="86" r="4" fill="#38bdf8" />
+            <path d="M192 120 Q200 146 208 120 Z" fill="#fb923c" className="scene-flame" />
           </g>
-          <path d="M0 150 Q200 128 400 150 V160 H0 Z" fill="#312e81" />
+          <path d="M0 126 Q250 114 500 128 T1000 122 V140 H0 Z" fill="#312e81" />
         </g>
       )}
     </svg>

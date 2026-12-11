@@ -40,7 +40,7 @@ function Frame({ title, children, actions }: { title: string; children: React.Re
       className="game-surface flex min-h-[520px] w-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-white/90 shadow-[0_18px_40px_-28px_rgba(30,41,59,0.35)]"
       style={{ background: `linear-gradient(150deg, ${theme.pastel}, #ffffff 90%)` }}
     >
-      <header className="relative flex min-h-28 flex-wrap items-end justify-between gap-3 overflow-hidden px-5 pb-3 pt-4">
+      <header className="relative flex min-h-36 flex-wrap items-end justify-between gap-3 overflow-hidden px-5 pb-3 pt-4">
         <GameScene scene={theme.scene} />
         <div className="relative flex min-w-0 items-center gap-2 rounded-full bg-white/90 py-1 pl-1 pr-4 shadow-sm">
           <Mascot color={theme.solid} className="h-10 w-10 shrink-0" />
@@ -48,7 +48,7 @@ function Frame({ title, children, actions }: { title: string; children: React.Re
         </div>
         <div className="relative flex flex-wrap justify-end gap-2">{actions}</div>
       </header>
-      <div className="flex min-w-0 flex-1 flex-col gap-4 p-6">{children}</div>
+      <div className="mx-auto flex w-full max-w-[1100px] min-w-0 flex-1 flex-col gap-4 p-6">{children}</div>
     </section>
   );
 }
@@ -207,7 +207,7 @@ function HangmanGame({ members, title }: { members: Member[]; title: string }) {
           </div>
           {won && <p className="text-center font-display text-lg font-semibold text-verde-texto lg:text-left">¡Muy bien!</p>}
           {lost && <p className="text-center font-display text-lg font-semibold text-rosa-texto lg:text-left">Era {current.word}</p>}
-          <div className="grid grid-cols-7 gap-2.5 sm:grid-cols-9">
+          <div className="grid grid-cols-7 gap-2.5 sm:grid-cols-9" style={{ "--key": theme.solid } as CSSProperties}>
             {LETTERS.map((l) => {
               const used = guessed.includes(l);
               const hit = used && current.word.includes(l);
@@ -393,6 +393,7 @@ function TabooGame({ members, title }: { members: Member[]; title: string }) {
 const POINT_STEPS = [100, 200, 300, 400, 500];
 
 function JeopardyGame({ members, title }: { members: Member[]; title: string }) {
+  const theme = useGameTheme();
   const columns = useMemo(() => {
     const map = new Map<string, { q: string; a: string; explanation: string }[]>();
     for (const m of members) {
@@ -430,7 +431,7 @@ function JeopardyGame({ members, title }: { members: Member[]; title: string }) 
     <Frame title={title} actions={teams.map((t) => <Chip key={t.id} tone="mist">{t.name}: {points[t.id] ?? 0}</Chip>)}>
       <div className="grid flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
         {columns.map(([cat]) => (
-          <div key={cat} className="grid place-items-center rounded-xl bg-tinta px-2 py-2 text-center text-xs font-semibold text-white">{cat}</div>
+          <div key={cat} className="grid place-items-center rounded-xl bg-tinta px-2 py-3 text-center text-base font-semibold text-white">{cat}</div>
         ))}
         {POINT_STEPS.map((value, row) =>
           columns.map(([cat, list], col) => {
@@ -444,7 +445,8 @@ function JeopardyGame({ members, title }: { members: Member[]; title: string }) 
                 type="button"
                 disabled={isUsed}
                 onClick={() => choose(col, row, cat, item)}
-                className={`h-16 rounded-xl font-display text-xl font-semibold transition ${isUsed ? "bg-mist text-silver" : "glass text-azul-texto hover:-translate-y-0.5"}`}
+                className={`h-20 rounded-xl font-display text-3xl font-semibold transition ${isUsed ? "border-2 border-dashed border-silver bg-white/60 text-slate-text" : "text-white hover:-translate-y-0.5"}`}
+                style={isUsed ? undefined : { background: theme.solid, boxShadow: "0 5px 0 rgba(15, 23, 42, 0.25)" }}
               >
                 {isUsed ? "" : value}
               </button>
@@ -453,12 +455,12 @@ function JeopardyGame({ members, title }: { members: Member[]; title: string }) 
         )}
       </div>
       {open && (
-        <div className="glass mt-2 space-y-3 rounded-2xl p-4">
-          <div className="font-display text-lg font-semibold">{open.q}</div>
+        <div className="mt-2 space-y-3 rounded-2xl border-2 bg-white p-5 shadow-md" style={{ borderColor: theme.solid }}>
+          <div className="font-display text-2xl font-semibold" style={{ color: theme.ink }}>{open.q}</div>
           {revealed ? (
-            <div className="text-sm">
+            <div className="text-lg">
               <span className="font-semibold text-verde-texto">Respuesta: </span>{open.a}
-              {open.explanation && <p className="text-slate-text">{open.explanation}</p>}
+              {open.explanation && <p className="text-base text-slate-text">{open.explanation}</p>}
             </div>
           ) : (
             <Button variant="soft" onClick={() => setRevealed(true)}>Mostrar respuesta</Button>
