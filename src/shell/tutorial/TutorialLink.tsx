@@ -5,7 +5,7 @@ import { useTutorial } from "./TutorialProvider";
 export function TutorialLink() {
   const { start, estado } = useTutorial();
   return (
-    <div className="mt-8 flex justify-center">
+    <div className="mt-8 flex items-center justify-center">
       <button
         type="button"
         onClick={start}
