@@ -96,3 +96,34 @@ Lo que está bien: el CRUD de Rust no arma SQL con texto libre (`schema::table()
 
 - **Actualización automática**: hoy Edumi busca e instala al abrir, sin preguntar, porque lo pediste. La auditoría indica que debe pedir confirmación y permitir posponer. ¿Cuál preferís?
 - **Nombres heredados**: mantener `com.classroomos.desktop` y `classroom-os.sqlite3` (recomendado, no hay pérdida de datos) o migrarlos con una copia de datos. Cambiarlos sin migración borraría la base de la docente.
+
+## Estado tras la segunda etapa
+
+Decisiones de la docente: actualizaciones con consentimiento, conservar los identificadores heredados, y el orden de trabajo que sigue.
+
+| Punto | Estado | Evidencia |
+|---|---|---|
+| 1. Archivos solo de rutas elegidas en diálogo nativo | Hecho | `src-tauri/src/grants.rs`, `files.rs`; pruebas `reads_and_writes_need_a_grant_from_the_dialog`, `import_copies_only_granted_files_into_the_library`. El diálogo lo abre Rust; el permiso es de un solo uso. |
+| 1b. Abrir solo recursos registrados | Hecho | `files.rs` (`may_open`, `resource_is_registered`); prueba `open_is_limited_to_registered_resources`. |
+| 2. Política de actualizaciones | Hecho en código; falta probar la instalación real | `src/domain/actualizaciones.ts` (7 pruebas), `src/lib/updates.ts`, `src/shell/UpdateOffer.tsx`. El aviso no se vio en la app de escritorio: la vista previa no tiene el actualizador. |
+| 3. Pruebas de comandos de archivo y flujos | Parcial | Rust: 33 pruebas, incluidas las de permisos, importación, escritura y recuperación. TypeScript: 69. No hay pruebas automáticas de la interfaz (no hay librería de pruebas de componentes instalada). |
+| 4. Procedimiento de instalación limpia | Nivel 1 ejecutado (ver `docs/INSTALACION_LIMPIA.md`); nivel 2 pendiente | Requiere una cuenta de Windows nueva, que la hace la docente. |
+| 5. Problemas encontrados en pruebas | Ver registro abajo | |
+| Capacidades Free/Premium | Hecho (sin cobrar nada) | `src/domain/capacidades.ts`. Todas las capacidades son gratuitas hasta decidir el plan. |
+| Borrado completo y seguro | Hecho | `src-tauri/src/erase.rs` (4 pruebas), `src/modules/configuracion/EraseCard.tsx`. Verificado en la vista previa: el botón queda bloqueado hasta escribir la frase exacta. Límite: el borrado de archivos no es forense en SSD. |
+| Recuperación y respaldos | Hecho | `db.rs` (`migrate_with`), `backups.rs`: migración fallida, respaldo corrupto, respaldo cortado, respaldo con datos en WAL, restauración. |
+| Dividir archivos grandes | No hecho, a propósito | Se dividirá cuando haya una responsabilidad que separar. |
+
+### Problemas detectados durante la segunda etapa
+
+- Mi propia prueba de migración usaba SQL válido como si fuera un error. Se corrigió y ahora falla por una tabla inexistente.
+- El borrado habría eliminado el archivo de la base al borrar `classroom-os.sqlite3` de la carpeta de datos. Se corrigió: solo se borran los dos registros de errores.
+- La prueba de borrado sembraba una preferencia que ya existía por la migración. Se corrigió.
+- La prueba de capacidades comparaba una función local consigo misma. Se reemplazó por una que prueba el código real.
+
+### Pendientes conocidos (no resueltos)
+
+- `path_exists` acepta cualquier ruta y devuelve solo si existe. Bajo riesgo; queda para revisar.
+- Un permiso de «Volver a vincular» no se consume: queda disponible hasta reiniciar la app. Es una elección de la docente, pero debería gastarse al usarla.
+- Un recurso de la base puede apuntar a cualquier archivo (el comando genérico de la base lo permite). `open_resource` lo acepta si no es programa o script.
+- El aviso de actualización y el borrado no se probaron en la app instalada. Ver `docs/PRUEBAS_MANUALES.md`.

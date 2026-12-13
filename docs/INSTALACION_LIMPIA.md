@@ -53,4 +53,4 @@ Si algún paso falla, anotar el paso, el mensaje exacto y el archivo `registro.l
 
 | Fecha | Versión | Nivel 1 (clon) | Nivel 2 (cuenta nueva) | Observaciones |
 |---|---|---|---|---|
-| (pendiente) | 0.1.12 + cambios sin publicar | pendiente | pendiente | |
+| 2026-12-13 | 0.1.12 + cambios en 9565a50 | Aprobado: npm ci, typecheck, 69 pruebas TS, build, 33 pruebas Rust sin advertencias (130 archivos en el clon) | Pendiente: la docente la hace en una cuenta de Windows nueva | Compilar el instalador no se hizo en esta etapa. |
