@@ -12,5 +12,16 @@
   ; Accesos directos anclados a la barra de tareas (Windows 10 y 11).
   IfFileExists "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Edumi.lnk" 0 +2
     CreateShortcut "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Edumi.lnk" "$INSTDIR\edumi.exe" "" "$INSTDIR\edumi.exe" 0
+  ; Accesos directos de la versión anterior (nombre viejo «Classroom OS», mismo programa y mismos datos):
+  ; se reemplazan por los de Edumi, que apuntan al ejecutable nuevo.
+  IfFileExists "$SMPROGRAMS\Classroom OS.lnk" 0 +3
+    Delete "$SMPROGRAMS\Classroom OS.lnk"
+    CreateShortcut "$SMPROGRAMS\Edumi.lnk" "$INSTDIR\edumi.exe" "" "$INSTDIR\edumi.exe" 0
+  IfFileExists "$DESKTOP\Classroom OS.lnk" 0 +3
+    Delete "$DESKTOP\Classroom OS.lnk"
+    CreateShortcut "$DESKTOP\Edumi.lnk" "$INSTDIR\edumi.exe" "" "$INSTDIR\edumi.exe" 0
+  IfFileExists "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Classroom OS.lnk" 0 +3
+    Delete "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Classroom OS.lnk"
+    CreateShortcut "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Edumi.lnk" "$INSTDIR\edumi.exe" "" "$INSTDIR\edumi.exe" 0
   ExecWait '"$SYSDIR\ie4uinit.exe" -show'
 !macroend
