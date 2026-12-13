@@ -115,9 +115,7 @@ export function NavBar({ page, visible, onNavigate, onSearch }: Props) {
 
   return (
     <header className="pointer-events-none fixed inset-x-3 top-3 z-40 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
-      <NavBubble className="pr-3">
-        <BrandButton onClick={() => onNavigate("inicio")} />
-      </NavBubble>
+      <BrandButton onClick={() => onNavigate("inicio")} />
 
       <NavBubble as="nav" label="Navegación principal" drag tutorial="nav-barra" className="min-w-0 justify-self-center max-md:col-span-3 max-md:row-start-2">
         {pill && <span className="nav-indicator" style={{ left: pill.left, width: pill.width }} aria-hidden />}
@@ -166,17 +164,11 @@ export function NavBar({ page, visible, onNavigate, onSearch }: Props) {
   );
 }
 
+/** Logo de Edumi sobre el fondo de la app: sin burbuja ni animación. */
 function BrandButton({ onClick }: { onClick: () => void }) {
-  const hover = useHoverHandlers("Edumi");
   return (
-    <button
-      type="button"
-      aria-label="Ir al inicio"
-      onClick={onClick}
-      {...hover}
-      className="relative flex items-center gap-2 rounded-full py-0.5 pl-0.5 text-tinta"
-    >
-      <img src={edumiLogo} alt="Edumi" className="h-9 w-auto" />
+    <button type="button" aria-label="Ir al inicio" onClick={onClick} className="pointer-events-auto flex items-center self-center">
+      <img src={edumiLogo} alt="Edumi" className="h-11 w-auto" />
     </button>
   );
 }
