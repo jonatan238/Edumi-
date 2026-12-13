@@ -152,7 +152,7 @@ export default function JuegosPage({ navigate }: PageProps) {
       {visible.length === 0 ? (
         <Empty>No hay juegos de este tipo. Creá uno con «Nuevo juego».</Empty>
       ) : (
-        <div className="grid content-start items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid content-start items-start gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {visible.map((g) => {
             const type = typeOf(String(g.game_type));
             const theme = themeOf(String(g.game_type));
@@ -164,21 +164,21 @@ export default function JuegosPage({ navigate }: PageProps) {
             return (
               <article
                 key={g.id}
-                className="game-card game-surface flex flex-col gap-3 self-start rounded-[22px] border border-white/90 p-4 shadow-[0_12px_28px_-22px_rgba(30,41,59,0.4)]"
+                className="game-card game-surface flex flex-col gap-2 self-start rounded-[18px] border border-white/90 p-3 shadow-[0_12px_28px_-22px_rgba(30,41,59,0.4)]"
                 style={{ background: `linear-gradient(150deg, ${theme.pastel}, #ffffff 95%)` }}
               >
-                <div className="relative -mx-4 -mt-4 h-24 shrink-0 overflow-hidden rounded-t-[22px]">
+                <div className="relative -mx-3 -mt-3 h-16 shrink-0 overflow-hidden rounded-t-[18px]">
                   <GameScene scene={theme.scene} />
                 </div>
                 <div className="relative flex items-start justify-between">
-                  <span className="game-icon grid h-9 w-9 place-items-center rounded-xl text-white shadow-sm" style={{ background: theme.solid }}>
-                    <Play size={15} />
+                  <span className="game-icon grid h-7 w-7 place-items-center rounded-lg text-white shadow-sm" style={{ background: theme.solid }}>
+                    <Play size={13} />
                   </span>
                   <span className={pill} style={{ color: theme.ink }}>{type.label}</span>
                 </div>
                 <div className="relative">
-                  <div className="font-display text-[15px] font-semibold leading-tight" style={{ color: theme.ink }}>{String(g.name)}</div>
-                  <div className="mt-1.5 flex flex-wrap gap-1">
+                  <div className="font-display text-sm font-semibold leading-tight" style={{ color: theme.ink }}>{String(g.name)}</div>
+                  <div className="mt-1 flex flex-wrap gap-1">
                     <span className={pill} style={{ color: theme.ink }}>{questionCount(g)} {questionCount(g) === 1 ? "pregunta" : "preguntas"}</span>
                     {course && <span className={pill} style={{ color: theme.ink }}>{String(course.name).split("·")[1]?.trim() ?? String(course.name)}</span>}
                     {days !== null && <span className={pill} style={{ color: theme.ink }}>Usado hace {days === 0 ? "hoy" : `${days} días`}</span>}
