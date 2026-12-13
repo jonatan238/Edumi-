@@ -36,6 +36,11 @@
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ],
+    "windows": {
+      "nsis": {
+        "installerHooks": "windows/hooks.nsh"
+      }
+    },
     "createUpdaterArtifacts": true
   },
   "plugins": {
