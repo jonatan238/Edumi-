@@ -6,6 +6,7 @@ import { useLinks, useTable } from "../../lib/hooks";
 import { isPlayableKind } from "../../domain/games";
 import type { PageProps } from "../../shell/types";
 import { QUESTION_SPECS } from "../../domain/game-questions";
+import { EJEMPLOS } from "../../domain/juegos-ejemplo";
 import { GameQuestions, type GameQuestionsHandle } from "./GameQuestions";
 import { GameRunner, type Member } from "./GameRunner";
 import { themeOf } from "./gameTheme";
@@ -46,6 +47,31 @@ export default function JuegosPage({ navigate }: PageProps) {
   const [pending, setPending] = useState<Row | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [playing, setPlaying] = useState<Row | null>(null);
+  const [loadingExamples, setLoadingExamples] = useState(false);
+  const missingExamples = EJEMPLOS.filter((e) => !games.rows.some((g) => String(g.name) === e.name));
+
+  /** Crea un juego de ejemplo por cada tipo que todavía no esté, con sus preguntas en inglés. */
+  const loadExamples = async () => {
+    setLoadingExamples(true);
+    setError(null);
+    try {
+      for (const example of missingExamples) {
+        const spec = QUESTION_SPECS[example.gameType];
+        const game = await db.create("games", { name: example.name, game_type: example.gameType, favorite: toFlag(false), config: JSON.stringify({ timerSecs: 0 }) });
+        const collection = await db.create("collections", { name: `Juego · ${example.name}` });
+        await db.update("games", game.id, { collection_id: collection.id });
+        for (const item of example.items) {
+          const payload = { ...(spec.defaults ?? {}), ...item };
+          const row = await db.create("items", { item_type: spec.itemType, language: "en", data: JSON.stringify(payload) });
+          await db.setLinks("item_collections", row.id, [String(collection.id)]);
+        }
+      }
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setLoadingExamples(false);
+    }
+  };
 
   const visible = useMemo(
     () => games.rows.filter((g) => filter === "todos" || g.game_type === filter).sort((a, b) => Number(bool(b.favorite)) - Number(bool(a.favorite))),
@@ -90,9 +116,16 @@ export default function JuegosPage({ navigate }: PageProps) {
         title="Juegos"
         subtitle={`${games.rows.length} juegos guardados · ${favorites} favoritos. Elegí el tipo, agregá preguntas y después tocá Jugar.`}
         actions={
-          <Button variant="primary" icon={<Plus size={14} />} onClick={() => setEditing("new")}>
-            Nuevo juego
-          </Button>
+          <>
+            {missingExamples.length > 0 && (
+              <Button variant="secondary" onClick={loadExamples} disabled={loadingExamples}>
+                {loadingExamples ? "Cargando ejemplos…" : "Cargar ejemplos en inglés"}
+              </Button>
+            )}
+            <Button variant="primary" icon={<Plus size={14} />} onClick={() => setEditing("new")}>
+              Nuevo juego
+            </Button>
+          </>
         }
       />
       <ErrorNotice message={error} />

@@ -171,12 +171,12 @@ export function Modal({ open, title, onClose, children, footer }: { open: boolea
   }, [open, onClose]);
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/25 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex overflow-y-auto bg-tinta/25 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="glass w-full max-w-md animate-[pop_0.35s_var(--ease-liquid)] p-5"
+        className="glass m-auto w-full max-w-md animate-[pop_0.35s_var(--ease-liquid)] p-5"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-start justify-between gap-3">
