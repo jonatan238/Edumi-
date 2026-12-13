@@ -11,7 +11,9 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::db::{conn, err, Db};
 
-const PREFIX: &str = "classroom-os-";
+/// Prefijo de los respaldos nuevos. Los respaldos de versiones anteriores usan `LEGACY_PREFIX` y siguen válidos.
+const PREFIX: &str = "edumi-";
+const LEGACY_PREFIX: &str = "classroom-os-";
 const SUFFIX: &str = ".sqlite3";
 const DEFAULT_KEEP: usize = 10;
 
@@ -30,7 +32,10 @@ pub fn backup_dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 fn is_backup_name(name: &str) -> bool {
-    name.starts_with(PREFIX) && name.ends_with(SUFFIX) && !name.contains(['/', '\\']) && name.len() < 120
+    (name.starts_with(PREFIX) || name.starts_with(LEGACY_PREFIX))
+        && name.ends_with(SUFFIX)
+        && !name.contains(['/', '\\'])
+        && name.len() < 120
 }
 
 fn info_of(path: &Path) -> Option<BackupInfo> {
@@ -119,6 +124,34 @@ fn keep_from_settings(conn: &Connection) -> usize {
         .unwrap_or(DEFAULT_KEEP)
 }
 
+/// Versión de esquema que tiene un respaldo (0 si no tiene la tabla de migraciones).
+fn schema_version_of(path: &Path) -> Result<i64, String> {
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(err)?;
+    let has_table: i64 = conn
+        .query_row("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'", [], |row| row.get(0))
+        .map_err(err)?;
+    if has_table == 0 {
+        return Ok(0);
+    }
+    conn.query_row("SELECT COALESCE(MAX(version), 0) FROM schema_migrations", [], |row| row.get(0)).map_err(err)
+}
+
+/// Copia un respaldo sobre la base en uso y vuelve a aplicar las migraciones, para que quede en la
+/// versión de esta app. Rechaza respaldos de una versión más nueva: no se pueden leer con seguridad.
+pub fn restore_into(live: &mut Connection, source: &Path) -> Result<(), String> {
+    verify(source)?;
+    let version = schema_version_of(source)?;
+    if version > crate::db::latest_version() {
+        return Err("Este respaldo es de una versión más nueva de Edumi. Actualizá la app para restaurarlo.".into());
+    }
+    {
+        let src = Connection::open_with_flags(source, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(err)?;
+        let backup = Backup::new(&src, live).map_err(err)?;
+        backup.run_to_completion(64, Duration::from_millis(5), None).map_err(err)?;
+    }
+    crate::db::migrate(live)
+}
+
 /// Restaura un respaldo sobre la base en uso. Antes guarda una copia de la base actual.
 #[tauri::command]
 pub fn backup_restore(app: AppHandle, db: State<'_, Db>, name: String) -> Result<BackupInfo, String> {
@@ -130,14 +163,9 @@ pub fn backup_restore(app: AppHandle, db: State<'_, Db>, name: String) -> Result
     if !source.is_file() {
         return Err("El respaldo ya no está en la carpeta".into());
     }
-    verify(&source)?;
     let mut live = conn(&db)?;
     let safety = create_in(&live, &dir)?;
-    let src = Connection::open_with_flags(&source, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(err)?;
-    {
-        let backup = Backup::new(&src, &mut live).map_err(err)?;
-        backup.run_to_completion(64, Duration::from_millis(5), None).map_err(err)?;
-    }
+    restore_into(&mut live, &source)?;
     Ok(safety)
 }
 
@@ -165,6 +193,37 @@ mod tests {
     use super::*;
 
     #[test]
+    fn restore_brings_back_data_and_keeps_schema() {
+        let dir = std::env::temp_dir().join(format!("cos-restore-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&dir).unwrap();
+        let mut live = crate::db::open(&dir.join("viva.sqlite3")).unwrap();
+        live.execute("INSERT INTO courses (id, name) VALUES ('c1', 'Uno')", []).unwrap();
+        let backup = create_in(&live, &dir).unwrap();
+        live.execute("INSERT INTO courses (id, name) VALUES ('c2', 'Dos')", []).unwrap();
+        restore_into(&mut live, &dir.join(&backup.name)).unwrap();
+        let courses: i64 = live.query_row("SELECT COUNT(*) FROM courses", [], |r| r.get(0)).unwrap();
+        assert_eq!(courses, 1);
+        let version: i64 = live.query_row("SELECT MAX(version) FROM schema_migrations", [], |r| r.get(0)).unwrap();
+        assert_eq!(version, crate::db::latest_version());
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn restore_refuses_backups_from_a_newer_version() {
+        let dir = std::env::temp_dir().join(format!("cos-newer-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&dir).unwrap();
+        let mut live = crate::db::open(&dir.join("viva.sqlite3")).unwrap();
+        let backup = create_in(&live, &dir).unwrap();
+        let path = dir.join(&backup.name);
+        {
+            let raw = Connection::open(&path).unwrap();
+            raw.execute("INSERT INTO schema_migrations (version, name) VALUES (99, 'futura')", []).unwrap();
+        }
+        assert!(restore_into(&mut live, &path).unwrap_err().contains("más nueva"));
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
     fn creates_verifies_prunes_and_names() {
         let dir = std::env::temp_dir().join(format!("cos-backups-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&dir).unwrap();
@@ -173,6 +232,8 @@ mod tests {
         assert!(first.name.starts_with(PREFIX));
         assert!(is_backup_name(&first.name));
         assert!(!is_backup_name("../secreto.sqlite3"));
+        assert!(is_backup_name("classroom-os-20240101-000000000.sqlite3"));
+        assert!(!is_backup_name("otro-20240101.sqlite3"));
         std::thread::sleep(Duration::from_millis(20));
         create_in(&conn, &dir).unwrap();
         create_in(&conn, &dir).unwrap();

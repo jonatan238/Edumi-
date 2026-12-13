@@ -21,6 +21,11 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[(
     include_str!("../migrations/0001_esquema_inicial.sql"),
 )];
 
+/// Versión más alta de migración que conoce esta app.
+pub fn latest_version() -> i64 {
+    MIGRATIONS.iter().map(|m| m.0).max().unwrap_or(0)
+}
+
 pub fn err<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
 }

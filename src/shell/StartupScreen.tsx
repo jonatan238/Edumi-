@@ -3,6 +3,7 @@
  * MIT License, Copyright (c) mobinkakei, mobinkakei (Mobeen), aaronross1
  */
 import { useEffect, useState, type ReactNode } from "react";
+import edumiLogo from "../assets/edumi-logo.png";
 import { db } from "../lib/db";
 import { updateOnLaunch } from "../lib/updates";
 import "./StartupScreen.css";
@@ -44,7 +45,7 @@ export function StartupScreen({ note }: { note?: string | null }) {
           <span className="edumi-loader-shadow edumi-loader-shadow--3" />
         </div>
         <div className="text-center">
-          <p className="font-display text-xl text-tinta">Edumi</p>
+          <img src={edumiLogo} alt="Edumi" className="mx-auto h-24 w-auto" />
           <p className="mt-1 text-sm text-slate-text">{note ?? "Preparando tu clase…"}</p>
         </div>
       </div>

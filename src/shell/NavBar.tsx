@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
-import { GraduationCap, Minimize2, Maximize2, Minus, Play, RefreshCw, Search, Sparkles, SlidersHorizontal, SunMoon, X } from "lucide-react";
+import edumiLogo from "../assets/edumi-logo.png";
+import { Minimize2, Maximize2, Minus, Play, RefreshCw, Search, Sparkles, SlidersHorizontal, SunMoon, X } from "lucide-react";
 import { closeWindow, isFullscreen, minimizeWindow, toggleFullscreen } from "../lib/window";
 import { isTauri } from "../lib/backend";
 import { checkForUpdate, installPendingUpdate } from "../lib/updates";
@@ -175,10 +176,7 @@ function BrandButton({ onClick }: { onClick: () => void }) {
       {...hover}
       className="relative flex items-center gap-2 rounded-full py-0.5 pl-0.5 text-tinta"
     >
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-hint text-azul-texto">
-        <GraduationCap size={16} strokeWidth={2} />
-      </span>
-      <span className="hidden font-display text-sm font-semibold md:inline">Edumi</span>
+      <img src={edumiLogo} alt="Edumi" className="h-9 w-auto" />
     </button>
   );
 }

@@ -2,7 +2,19 @@
 
 Aplicación de escritorio para docentes (Windows), hecha con Tauri 2, Rust, SQLite, React y Tailwind. Diseño según `classroom.pdf` (Documento maestro v0.2).
 
-Estado: **versión 0.1.2**. Las capas 1 y 2 están hechas, salvo la conexión con el asistente de IA y la firma de código de Windows, que quedan para más adelante. Ver «Pendiente».
+Estado: **versión 0.1.12**. Las capas 1 y 2 están hechas, salvo la conexión con el asistente de IA y la firma de código de Windows, que quedan para más adelante. Ver «Pendiente».
+
+Logo: `src/assets/edumi-logo.png` (fuente de los íconos en `src-tauri/icons` y del favicon en `public/favicon.png`).
+
+## Nombres técnicos heredados
+
+Algunos nombres internos conservan el nombre anterior del proyecto (`classroom-os`) porque cambiarlos separaría los datos de la docente de la app:
+
+- Identificador de la app: `com.classroomos.desktop` (define la carpeta de datos de Windows).
+- Base de datos: `classroom-os.sqlite3`.
+- Respaldos nuevos: `edumi-AAAAMMDD-HHMMSSmmm.sqlite3`. Los respaldos viejos `classroom-os-…` siguen listándose y restaurándose.
+
+Cambiar cualquiera de estos nombres requiere una migración de datos. Ver `docs/AUDITORIA.md`.
 
 ## Requisitos
 
@@ -31,7 +43,7 @@ Para compilar un instalador firmado para el actualizador hace falta la clave pri
 En la carpeta de datos de la app:
 
 - `classroom-os.sqlite3`: la base. Las migraciones se aplican al abrir la app; cada una corre en una transacción.
-- `respaldos\`: copias de la base (`classroom-os-AAAAMMDD-HHMMSSmmm.sqlite3`). Se verifican con `PRAGMA integrity_check` al crearlas.
+- `respaldos\`: copias de la base (`edumi-AAAAMMDD-HHMMSSmmm.sqlite3`). Se verifican con `PRAGMA integrity_check` al crearlas.
 - `biblioteca\`: copias de los archivos importados con «Importar archivo» (modalidad administrada).
 - `registro.log`: errores de la app y pánicos del backend. Si pasa de 1 MB, se guarda como `registro.anterior.log`. Se abre desde Configuración > Datos y papelera > Registro de errores.
 

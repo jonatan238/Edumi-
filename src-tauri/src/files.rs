@@ -45,6 +45,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn blocks_programs_and_scripts_but_not_documents() {
+        assert!(is_blocked_extension(Path::new("C:/x/instalar.EXE")));
+        assert!(is_blocked_extension(Path::new("tarea.ps1")));
+        assert!(is_blocked_extension(Path::new("atajo.lnk")));
+        assert!(!is_blocked_extension(Path::new("clase.pdf")));
+        assert!(!is_blocked_extension(Path::new("sin_extension")));
+    }
+
+    #[test]
     fn rejects_missing_and_oversized_reads() {
         let dir = std::env::temp_dir().join(format!("cos-files-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&dir).unwrap();
@@ -84,12 +93,29 @@ pub fn import_file(app: tauri::AppHandle, source: String) -> Result<String, Stri
     Ok(dest.to_string_lossy().into())
 }
 
-/// Abre el archivo con el programa predeterminado de Windows. Solo si la ruta existe como archivo.
+/// Extensiones que se ejecutan en vez de abrirse como documento. Nunca se abren desde Edumi.
+const BLOCKED_EXTENSIONS: &[&str] = &[
+    "exe", "bat", "cmd", "com", "scr", "pif", "ps1", "vbs", "vbe", "js", "jse", "wsf", "wsh",
+    "msi", "msp", "reg", "lnk", "hta", "cpl", "jar", "dll",
+];
+
+pub fn is_blocked_extension(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .map(|e| BLOCKED_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
+        .unwrap_or(false)
+}
+
+/// Abre el archivo con el programa predeterminado de Windows. Solo si la ruta existe como archivo
+/// y no es un programa o script (un recurso guardado en la base no puede ejecutar código).
 #[tauri::command]
 pub fn open_resource(path: String) -> Result<(), String> {
     let p = Path::new(&path);
     if !p.is_file() {
         return Err("El archivo ya no está en esa ruta.".into());
+    }
+    if is_blocked_extension(p) {
+        return Err("Por seguridad, Edumi no abre programas ni scripts. Abrilo desde el Explorador de Windows.".into());
     }
     std::process::Command::new("explorer")
         .arg(p)
