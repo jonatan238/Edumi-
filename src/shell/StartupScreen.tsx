@@ -14,7 +14,6 @@ const MIN_SHOW_MS = 800;
 /** Muestra la pantalla de carga hasta que la base responde, y luego la app. Dentro de la misma ventana. */
 export function StartupGate({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
 
   useEffect(() => {
     const started = Date.now();
@@ -22,12 +21,12 @@ export function StartupGate({ children }: { children: ReactNode }) {
       const wait = Math.max(0, MIN_SHOW_MS - (Date.now() - started));
       setTimeout(() => setReady(true), wait);
     };
-    // Primero busca actualizaciones (cada vez que se abre), luego carga la base.
+    // Primero busca actualizaciones (solo avisa: no instala nada), luego carga la base.
     // Si la base falla, igual se abre la app: cada pantalla muestra su propio error.
-    updateOnLaunch(setNote).finally(() => db.settings().then(finish, finish));
+    updateOnLaunch().finally(() => db.settings().then(finish, finish));
   }, []);
 
-  if (!ready) return <StartupScreen note={note} />;
+  if (!ready) return <StartupScreen />;
   return <>{children}</>;
 }
 

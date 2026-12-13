@@ -243,3 +243,75 @@ mod tests {
         fs::remove_dir_all(&dir).ok();
     }
 }
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::*;
+    use rusqlite::params;
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("cos-{tag}-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn courses(conn: &Connection) -> i64 {
+        conn.query_row("SELECT COUNT(*) FROM courses", [], |r| r.get(0)).unwrap()
+    }
+
+    #[test]
+    fn a_backup_taken_while_data_is_still_in_the_wal_contains_it() {
+        let dir = temp_dir("wal");
+        let live = crate::db::open(&dir.join("viva.sqlite3")).unwrap();
+        live.execute("INSERT INTO courses (id, name) VALUES ('c1', 'Recién cargado')", []).unwrap();
+        let backup = create_in(&live, &dir).unwrap();
+        let copy = Connection::open(dir.join(&backup.name)).unwrap();
+        assert_eq!(courses(&copy), 1, "el respaldo incluye lo que aún estaba en el WAL");
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_corrupt_backup_is_rejected_and_the_live_database_is_untouched() {
+        let dir = temp_dir("corrupt");
+        let mut live = crate::db::open(&dir.join("viva.sqlite3")).unwrap();
+        live.execute("INSERT INTO courses (id, name) VALUES ('c1', 'Uno')", []).unwrap();
+        let backup = create_in(&live, &dir).unwrap();
+        let path = dir.join(&backup.name);
+        fs::write(&path, b"esto no es una base de datos").unwrap();
+        live.execute("INSERT INTO courses (id, name) VALUES ('c2', 'Dos')", []).unwrap();
+
+        assert!(restore_into(&mut live, &path).is_err());
+        assert_eq!(courses(&live), 2, "la base en uso no cambia si el respaldo está dañado");
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_truncated_backup_from_an_interrupted_copy_is_rejected() {
+        let dir = temp_dir("truncated");
+        let live = crate::db::open(&dir.join("viva.sqlite3")).unwrap();
+        for i in 0..200 {
+            live.execute("INSERT INTO courses (id, name) VALUES (?1, ?2)", params![format!("c{i}"), "relleno ".repeat(50)]).unwrap();
+        }
+        let backup = create_in(&live, &dir).unwrap();
+        let path = dir.join(&backup.name);
+        let bytes = fs::read(&path).unwrap();
+        fs::write(&path, &bytes[..bytes.len() / 2]).unwrap();
+        assert!(verify(&path).is_err(), "un respaldo cortado no pasa la verificación");
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn restoring_brings_back_data_deleted_after_the_backup() {
+        let dir = temp_dir("restore");
+        let mut live = crate::db::open(&dir.join("viva.sqlite3")).unwrap();
+        live.execute("INSERT INTO courses (id, name) VALUES ('c1', 'Importante')", []).unwrap();
+        let backup = create_in(&live, &dir).unwrap();
+        live.execute("DELETE FROM courses", []).unwrap();
+        assert_eq!(courses(&live), 0);
+        restore_into(&mut live, &dir.join(&backup.name)).unwrap();
+        assert_eq!(courses(&live), 1, "la restauración recupera lo borrado");
+        let check: String = live.query_row("PRAGMA integrity_check", [], |r| r.get(0)).unwrap();
+        assert_eq!(check, "ok");
+        fs::remove_dir_all(&dir).ok();
+    }
+}

@@ -4,8 +4,8 @@ import { invoke } from "@tauri-apps/api/core";
 /** Diálogo nativo para elegir un archivo de texto (CSV o JSON). Devuelve null si se cancela. */
 export async function pickTextFile(extensions: string[]): Promise<{ name: string; text: string } | null> {
   if (isTauri()) {
-    const { open } = await import("@tauri-apps/plugin-dialog");
-    const path = await open({ multiple: false, directory: false, filters: [{ name: "Archivos", extensions }] });
+    // El diálogo lo abre el backend: solo esa ruta elegida puede leerse.
+    const path = await invoke<string | null>("pick_open_file", { extensions });
     if (typeof path !== "string") return null;
     const text = await invoke<string>("read_text_file", { path });
     return { name: path.split(/[\/]/).pop() ?? path, text };
@@ -26,8 +26,7 @@ export async function pickTextFile(extensions: string[]): Promise<{ name: string
 /** Diálogo nativo para guardar texto (CSV o JSON). Devuelve la ruta o null si se cancela. */
 export async function saveTextFile(defaultName: string, extension: string, content: string): Promise<string | null> {
   if (isTauri()) {
-    const { save } = await import("@tauri-apps/plugin-dialog");
-    const path = await save({ defaultPath: defaultName, filters: [{ name: extension.toUpperCase(), extensions: [extension] }] });
+    const path = await invoke<string | null>("pick_save_file", { defaultName, extension });
     if (!path) return null;
     await invoke("write_text_file", { path, content });
     return path;
@@ -45,8 +44,7 @@ export async function saveTextFile(defaultName: string, extension: string, conte
 /** Diálogo nativo para elegir cualquier archivo (Biblioteca). Devuelve la ruta o null si se cancela. */
 export async function pickAnyFilePath(): Promise<string | null> {
   if (!isTauri()) return null;
-  const { open } = await import("@tauri-apps/plugin-dialog");
-  const path = await open({ multiple: false, directory: false });
+  const path = await invoke<string | null>("pick_any_file");
   return typeof path === "string" ? path : null;
 }
 

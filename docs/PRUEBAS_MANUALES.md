@@ -71,3 +71,25 @@ Antes de empezar: instalá la versión a probar, abrí Edumi y revisá Configura
 ## Registro de errores
 
 - [ ] Configuración > Registro de errores abre `registro.log` en el explorador o en el visor de texto.
+
+## Actualizaciones (instalada, con una versión nueva publicada)
+
+- [ ] Al abrir Edumi, el aviso aparece abajo a la derecha con la versión nueva. No se instala nada sin tocar un botón.
+- [ ] «Ver novedades» muestra el resumen. Una versión marcada con [Seguridad] muestra la etiqueta y el texto de seguridad.
+- [ ] «Recordarme más tarde»: el aviso se oculta y no vuelve en el mismo arranque.
+- [ ] «Omitir esta versión»: el aviso no vuelve con esa versión, al reabrir la app.
+- [ ] Con una clase en Modo clase abierta, el aviso no aparece hasta cerrar la sesión.
+- [ ] «Actualizar ahora»: descarga, instala y reinicia Edumi. Los datos siguen ahí.
+
+## Archivos
+
+- [ ] Importar un CSV: el diálogo de Windows abre, y la lectura funciona.
+- [ ] Exportar un CSV o un DOCX: el diálogo «Guardar» aparece y el archivo se crea en la ruta elegida.
+- [ ] «Abrir» un recurso de la Biblioteca abre el archivo con su programa.
+- [ ] Un recurso que apunta a un .exe o .bat no se abre y muestra el aviso de seguridad.
+
+## Borrado completo
+
+- [ ] «Borrar todos los datos…» pide la frase. El botón queda bloqueado hasta escribir BORRAR TODO exacto.
+- [ ] Con una clase en curso, el borrado se niega con el mensaje correspondiente.
+- [ ] Después del borrado, la app vuelve vacía y sigue funcionando: se puede crear un curso.

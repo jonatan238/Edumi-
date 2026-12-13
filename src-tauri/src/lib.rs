@@ -1,7 +1,9 @@
 mod backups;
 mod commands;
 mod db;
+mod erase;
 mod files;
+mod grants;
 mod logs;
 mod schema;
 mod session;
@@ -31,6 +33,7 @@ pub fn run() {
             let conn = db::open(&dir.join("classroom-os.sqlite3"))?;
             app.manage(db::Db::new(conn));
             app.manage(session::SessionState(Mutex::new(None)));
+            app.manage(grants::FileGrants::default());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -64,6 +67,10 @@ pub fn run() {
             files::import_file,
             files::open_resource,
             files::write_binary_file,
+            grants::pick_open_file,
+            grants::pick_any_file,
+            grants::pick_save_file,
+            erase::erase_all_data,
             logs::log_write,
             logs::log_path,
             backups::backup_list,

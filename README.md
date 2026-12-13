@@ -75,10 +75,26 @@ En la carpeta de datos de la app:
 
 1. Subir `version` en `package.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`.
 2. Compilar con la clave del actualizador (`TAURI_SIGNING_PRIVATE_KEY` apuntando a `%USERPROFILE%\.tauri\edumi-updater.key`, y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` vacía).
-3. Generar `latest.json` con `version`, `notes`, `pub_date` y `platforms.windows-x86_64.{signature,url}`, con la firma del `.sig` del instalador NSIS.
+3. Generar `latest.json` con `version`, `notes`, `pub_date` y `platforms.windows-x86_64.{signature,url}`, con la firma del `.sig` del instalador NSIS. Si la versión corrige un problema de seguridad, empezá las `notes` con `[Seguridad]`: el aviso lo destaca y vuelve a ofrecerse antes.
 4. Crear el release en GitHub con el instalador, el MSI y `latest.json`.
 
 La clave privada no va al repositorio. Guardá una copia fuera de la PC.
+
+## Actualizaciones
+
+Al abrir, Edumi busca una versión nueva y **no la instala sola**. Muestra un aviso con la versión, las novedades y tres opciones: «Actualizar ahora», «Recordarme más tarde» (un día; cuatro horas si es de seguridad) y «Omitir esta versión» (solo esa versión; una más nueva vuelve a ofrecerse). El aviso no aparece durante una clase en Modo clase. La regla está en `src/domain/actualizaciones.ts`.
+
+## Permisos de archivos
+
+Los archivos que Edumi lee, escribe o importa los elige la docente en un diálogo nativo que abre el backend (`src-tauri/src/grants.rs`). Cada elección da un permiso de un solo uso. Lo que no se eligió en un diálogo no se puede leer ni escribir. «Abrir» solo funciona para recursos de la Biblioteca y el registro de errores, y nunca para programas o scripts.
+
+## Borrar todos los datos
+
+Configuración > Datos y papelera > «Borrar todos los datos…». Pide escribir `BORRAR TODO`, se niega si hay una clase en curso y borra la base, la Biblioteca, los respaldos y los registros. No crea un respaldo antes. Ver `src-tauri/src/erase.rs` para lo que garantiza y lo que no.
+
+## Capacidades por plan
+
+`src/domain/capacidades.ts` centraliza qué incluye cada plan (Free y Premium). Hoy no hay pagos ni licencias y todas las capacidades son gratuitas.
 
 ## Decisiones tomadas por defecto (sección 21 del documento)
 

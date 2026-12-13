@@ -78,8 +78,7 @@ export function sheetDocument(sheet: Sheet): Document {
 export async function saveDocx(defaultName: string, doc: Document): Promise<string | null> {
   const bytes = new Uint8Array(await (await Packer.toBlob(doc)).arrayBuffer());
   if (isTauri()) {
-    const { save } = await import("@tauri-apps/plugin-dialog");
-    const path = await save({ defaultPath: `${defaultName}.docx`, filters: [{ name: "Word", extensions: ["docx"] }] });
+    const path = await call<string | null>("pick_save_file", { defaultName: `${defaultName}.docx`, extension: "docx" });
     if (!path) return null;
     await call<void>("write_binary_file", { path, bytes: Array.from(bytes) });
     return path;

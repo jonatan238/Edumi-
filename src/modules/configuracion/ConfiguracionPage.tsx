@@ -9,6 +9,7 @@ import { db, errorText, type Row } from "../../lib/db";
 import { useSettings } from "../../lib/settings";
 import { TRASH_TABLES } from "../../lib/trash";
 import { listMonitors } from "../../lib/session";
+import EraseCard from "./EraseCard";
 import { NAV_MODULES, PAGE_TITLES } from "../../shell/modules";
 import { PAGE_IDS, type PageId } from "../../shell/routes";
 import type { MonitorInfo } from "../../domain/types";
@@ -132,6 +133,7 @@ export default function ConfiguracionPage(_props: PageProps) {
               <SampleDataCard onError={setError} />
               <LogCard onError={setError} />
               <Trash onError={setError} />
+              <EraseCard onError={setError} />
             </>
           )}
 
