@@ -28,6 +28,16 @@ export function longDate(date: Date): string {
   return new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long" }).format(date);
 }
 
+/** Fecha corta para la burbuja de la barra: «14 dic». */
+export function fechaCorta(date: Date): string {
+  return new Intl.DateTimeFormat("es", { day: "numeric", month: "short" }).format(date);
+}
+
+/** Hora para la burbuja de la barra: «10:32». */
+export function horaCorta(date: Date): string {
+  return new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit" }).format(date);
+}
+
 export function shortDateTime(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);

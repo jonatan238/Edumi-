@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, ClipboardList, Dices, Gamepad2, GraduationCap, Play, Timer } from "lucide-react";
 import { useTable } from "../../lib/hooks";
 import { windowsUserName } from "../../lib/profile";
-import { greeting, longDate, shortDate, shortDateTime } from "../../lib/format";
+import { greeting, shortDate, shortDateTime } from "../../lib/format";
 import { Button, Card, Chip, Empty, Stat } from "../../ui";
 import { PrimerosPasos } from "./PrimerosPasos";
 import { TutorialLink } from "../../shell/tutorial/TutorialLink";
@@ -76,10 +76,9 @@ export default function InicioPage({ navigate }: PageProps) {
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl font-semibold text-tinta">{greeting(now)}, {userName ?? "profe"}</h1>
-          <p className="mt-2 text-sm text-slate-text">
-            {longDate(now)}
-            {upcomingClasses[0] && <> · Próxima clase: {shortDateTime(String(upcomingClasses[0].starts_at))}</>}
-          </p>
+          {upcomingClasses[0] && (
+            <p className="mt-2 text-sm text-slate-text">Próxima clase: {shortDateTime(String(upcomingClasses[0].starts_at))}</p>
+          )}
         </div>
         <Button variant="primary" icon={<Play size={15} fill="currentColor" />} onClick={() => navigate("modo-clase")}>
           Abrir modo clase

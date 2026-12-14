@@ -3,6 +3,7 @@ import edumiLogo from "../assets/edumi-logo.png";
 import { Minimize2, Maximize2, Minus, Play, RefreshCw, Search, Sparkles, SlidersHorizontal, SunMoon, X } from "lucide-react";
 import { closeWindow, isFullscreen, minimizeWindow, toggleFullscreen } from "../lib/window";
 import { isTauri } from "../lib/backend";
+import { fechaCorta, horaCorta } from "../lib/format";
 import { checkForUpdate, installPendingUpdate } from "../lib/updates";
 import { NAV_MODULES } from "./modules";
 import type { PageId } from "./routes";
@@ -115,7 +116,10 @@ export function NavBar({ page, visible, onNavigate, onSearch }: Props) {
 
   return (
     <header className="pointer-events-none fixed inset-x-3 top-3 z-40 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
-      <BrandButton onClick={() => onNavigate("inicio")} />
+      <div className="flex items-center gap-2">
+        <BrandButton onClick={() => onNavigate("inicio")} />
+        <ClockBubble />
+      </div>
 
       <NavBubble as="nav" label="Navegación principal" drag tutorial="nav-barra" className="min-w-0 justify-self-center max-md:col-span-3 max-md:row-start-2">
         {pill && <span className="nav-indicator" style={{ left: pill.left, width: pill.width }} aria-hidden />}
@@ -161,6 +165,22 @@ export function NavBar({ page, visible, onNavigate, onSearch }: Props) {
         <WindowBubble />
       </div>
     </header>
+  );
+}
+
+/** Fecha y hora junto al logo. Se actualiza cada 30 segundos y se oculta en pantallas angostas. */
+function ClockBubble() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <div className="glass-nav pointer-events-auto hidden h-8 items-center gap-1.5 rounded-full px-3 text-xs tabular-nums text-slate-text md:flex" title={fechaCorta(now)}>
+      <span>{fechaCorta(now)}</span>
+      <span aria-hidden className="text-tinta/30">·</span>
+      <span className="font-medium text-tinta">{horaCorta(now)}</span>
+    </div>
   );
 }
 
