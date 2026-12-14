@@ -24,7 +24,7 @@ export function Button({
     <button
       type="button"
       {...rest}
-      className={`inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition-[transform,background-color,color,box-shadow,opacity] duration-300 hover:-translate-y-px active:scale-[0.97] disabled:opacity-40 disabled:hover:translate-y-0 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition-all duration-300 hover:-translate-y-px active:scale-[0.97] disabled:opacity-40 disabled:hover:translate-y-0 ${VARIANTS[variant]} ${className}`}
     >
       {icon}
       {children}
@@ -74,7 +74,7 @@ export function Tabs<T extends string>({
           disabled={it.disabled}
           title={it.title}
           onClick={() => onChange(it.id)}
-          className={`h-7 rounded-full px-3 text-xs font-medium transition-[background-color,color] duration-300 ${
+          className={`h-7 rounded-full px-3 text-xs font-medium transition-all duration-300 ${
             it.id === value ? "bg-sky-hint text-tinta shadow-sm" : "bg-white/80 text-slate-text hover:bg-white"
           } disabled:opacity-45`}
         >

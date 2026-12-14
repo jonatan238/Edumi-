@@ -228,11 +228,12 @@
     }
   }
 
-  /* Etiquetas de sección: Plus Jakarta Sans SemiBold, en oración (sin mayúsculas forzadas). */
+  /* Etiquetas de sección: Plus Jakarta Sans SemiBold, mayúsculas y espaciado amplio. */
   .section-label {
     font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
     color: var(--color-slate-text);
   }
 

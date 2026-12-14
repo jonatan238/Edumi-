@@ -237,7 +237,7 @@ function IconButton({
       disabled={disabled}
       onClick={onClick}
       {...hover}
-      className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full transition-[transform,background-color,color,box-shadow] duration-300 hover:-translate-y-px active:scale-95 disabled:opacity-35 ${tone} ${
+      className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full transition-all duration-300 hover:-translate-y-px active:scale-95 disabled:opacity-35 ${tone} ${
         active ? "nav-select ring-2 ring-tinta/15 ring-offset-1 ring-offset-white" : ""
       }`}
     >
