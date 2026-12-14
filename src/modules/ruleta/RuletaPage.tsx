@@ -445,7 +445,7 @@ function Wheel({
         onClick={onSpin}
         disabled={disabled}
         style={{ width: size * 0.21, height: size * 0.21, fontSize: 11 * scale }}
-        className="absolute left-1/2 top-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-slate-text font-bold tracking-wider text-white shadow-md transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
+        className="absolute left-1/2 top-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-slate-text font-bold tracking-wider text-white shadow-md transition-transform active:scale-95 disabled:opacity-50"
       >
         GIRAR
       </button>
@@ -499,7 +499,7 @@ function BigScreen({
       </button>
       <Wheel size={size} items={items} drawnIds={drawnIds} rotation={rotation} spinning={spinning} disabled={spinning || items.length === 0} onSpin={onSpin} dark sound={sound} />
       <div className="max-w-[90vw] text-center lg:max-w-[32vw]">
-        <div className="text-[clamp(0.9rem,1.2vw,1.2rem)] uppercase tracking-widest text-sky-hint">Seleccionado</div>
+        <div className="text-[clamp(0.9rem,1.2vw,1.2rem)] text-sky-hint">Seleccionado</div>
         <div className="mt-3 font-display text-[clamp(2rem,5vw,5.5rem)] font-semibold leading-tight">{winnerName ?? "—"}</div>
         <div className="mt-4 text-[clamp(0.9rem,1.2vw,1.2rem)] text-white/70">
           {contexto} · Quedan {remaining} de {total} en esta ronda
@@ -508,7 +508,7 @@ function BigScreen({
           type="button"
           onClick={onSpin}
           disabled={spinning || items.length === 0}
-          className="mt-8 rounded-full bg-naranja px-10 py-4 font-display text-[clamp(1.1rem,1.6vw,1.6rem)] font-semibold text-white shadow-lg transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
+          className="mt-8 rounded-full bg-naranja px-10 py-4 font-display text-[clamp(1.1rem,1.6vw,1.6rem)] font-semibold text-white shadow-lg transition-transform active:scale-95 disabled:opacity-50"
         >
           {spinning ? "Girando…" : "¡GIRAR!"}
         </button>
