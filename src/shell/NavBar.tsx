@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import edumiLogo from "../assets/edumi-logo.png";
-import { Minimize2, Maximize2, Minus, Play, RefreshCw, Search, Sparkles, SlidersHorizontal, SunMoon, X } from "lucide-react";
+import { Clock, Minimize2, Maximize2, Minus, Play, RefreshCw, Search, Sparkles, SlidersHorizontal, SunMoon, X } from "lucide-react";
 import { closeWindow, isFullscreen, minimizeWindow, toggleFullscreen } from "../lib/window";
 import { isTauri } from "../lib/backend";
 import { fechaCorta, horaCorta } from "../lib/format";
@@ -176,10 +176,17 @@ function ClockBubble() {
     return () => window.clearInterval(id);
   }, []);
   return (
-    <div className="glass-nav pointer-events-auto hidden h-8 items-center gap-1.5 rounded-full px-3 text-xs tabular-nums text-slate-text md:flex" title={fechaCorta(now)}>
-      <span>{fechaCorta(now)}</span>
-      <span aria-hidden className="text-tinta/30">·</span>
-      <span className="font-medium text-tinta">{horaCorta(now)}</span>
+    <div
+      className="glass-nav pointer-events-auto hidden h-11 items-center gap-2.5 rounded-full py-1 pl-1.5 pr-4 md:flex"
+      title={`${fechaCorta(now)}, ${horaCorta(now)}`}
+    >
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-hint/60 text-azul-texto" aria-hidden>
+        <Clock size={15} strokeWidth={2.2} />
+      </span>
+      <span className="flex flex-col leading-none tabular-nums">
+        <span className="font-display text-[15px] font-semibold text-tinta">{horaCorta(now)}</span>
+        <span className="mt-1 text-[11px] text-slate-text">{fechaCorta(now)}</span>
+      </span>
     </div>
   );
 }
