@@ -98,4 +98,16 @@ export const EJEMPLOS: ExampleGame[] = [
       { categoria: "Vocabulary", enunciado: "Another word for «big» is...", respuesta_correcta: "large", explicacion: "Sinónimos." },
     ],
   },
+  {
+    gameType: "unir",
+    name: "Ejemplo · Unir con flechas: vocabulario de la casa",
+    items: [
+      { elemento_a: "kitchen", elemento_b: "cocina" },
+      { elemento_a: "bedroom", elemento_b: "dormitorio" },
+      { elemento_a: "bathroom", elemento_b: "baño" },
+      { elemento_a: "garden", elemento_b: "jardín" },
+      { elemento_a: "living room", elemento_b: "sala de estar" },
+      { elemento_a: "garage", elemento_b: "garaje" },
+    ],
+  },
 ];

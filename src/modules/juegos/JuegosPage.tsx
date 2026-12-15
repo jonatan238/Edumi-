@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Pencil, Play, Plus, Star, Trash2 } from "lucide-react";
 import { db, errorText, type Row } from "../../lib/db";
 import { bool, parseJson, toFlag } from "../../lib/format";
@@ -6,13 +6,16 @@ import { useLinks, useTable } from "../../lib/hooks";
 import { isPlayableKind } from "../../domain/games";
 import type { PageProps } from "../../shell/types";
 import { QUESTION_SPECS } from "../../domain/game-questions";
-import { EJEMPLOS } from "../../domain/juegos-ejemplo";
+import { EJEMPLO_PREFIJO, EJEMPLOS, type ExampleGame } from "../../domain/juegos-ejemplo";
 import { GameQuestions, type GameQuestionsHandle } from "./GameQuestions";
 import { GameRunner, type Member } from "./GameRunner";
 import { themeOf } from "./gameTheme";
 import { GameScene } from "./scenes";
 
-const RUNNER_KINDS = ["memory", "ahorcado", "ordenar_oraciones", "taboo", "jeopardy"];
+const RUNNER_KINDS = ["memory", "ahorcado", "ordenar_oraciones", "taboo", "jeopardy", "unir"];
+
+/** Marca en la base que los juegos de ejemplo ya se instalaron: se crean una sola vez, de fábrica. */
+const EJEMPLOS_INSTALADOS = "juegos_ejemplo_v1";
 import { Button, ConfirmDialog, Empty, ErrorNotice, Field, Modal, PageHeader, Select, Tabs, TextInput, Toggle } from "../../ui";
 
 interface GameType {
@@ -33,9 +36,43 @@ export const GAME_TYPES: GameType[] = [
   { id: "memory", label: "Memory", tone: "bg-rosa/12 text-rosa-texto", playable: true },
   { id: "ahorcado", label: "Ahorcado", tone: "bg-mist text-tinta", playable: true },
   { id: "taboo", label: "Taboo", tone: "bg-rosa/12 text-rosa-texto", playable: true },
+  { id: "unir", label: "Unir con flechas", tone: "bg-violeta/15 text-violeta-texto", playable: true },
 ];
 
 const typeOf = (id: string) => GAME_TYPES.find((t) => t.id === id) ?? GAME_TYPES[0];
+
+const isExample = (g: Row) => String(g.name).startsWith(EJEMPLO_PREFIJO);
+
+/** Instala los ejemplos una sola vez por sesión, aunque la página se monte dos veces (modo desarrollo). */
+let instalacionEjemplos: Promise<void> | null = null;
+function instalarEjemplos(): Promise<void> {
+  if (!instalacionEjemplos) {
+    instalacionEjemplos = (async () => {
+      const settings = await db.settings();
+      if (settings[EJEMPLOS_INSTALADOS] === "1") return;
+      const existing = new Set((await db.list("games")).map((g) => String(g.name)));
+      for (const example of EJEMPLOS) if (!existing.has(example.name)) await crearEjemplo(example);
+      await db.setSetting(EJEMPLOS_INSTALADOS, "1");
+    })().catch((e) => {
+      instalacionEjemplos = null;
+      throw e;
+    });
+  }
+  return instalacionEjemplos;
+}
+
+/** Crea un juego de ejemplo con su colección y sus preguntas en inglés. */
+async function crearEjemplo(example: ExampleGame) {
+  const spec = QUESTION_SPECS[example.gameType];
+  const game = await db.create("games", { name: example.name, game_type: example.gameType, favorite: toFlag(false), config: JSON.stringify({ timerSecs: 0 }) });
+  const collection = await db.create("collections", { name: `Juego · ${example.name}` });
+  await db.update("games", game.id, { collection_id: collection.id });
+  for (const item of example.items) {
+    const payload = { ...(spec.defaults ?? {}), ...item };
+    const row = await db.create("items", { item_type: spec.itemType, language: "en", data: JSON.stringify(payload) });
+    await db.setLinks("item_collections", row.id, [String(collection.id)]);
+  }
+}
 
 /** Juegos guardados con filtro por tipo, favoritos y edición (sección 4.2 y pantalla 05). */
 export default function JuegosPage({ navigate }: PageProps) {
@@ -47,37 +84,24 @@ export default function JuegosPage({ navigate }: PageProps) {
   const [pending, setPending] = useState<Row | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [playing, setPlaying] = useState<Row | null>(null);
-  const [loadingExamples, setLoadingExamples] = useState(false);
-  const missingExamples = EJEMPLOS.filter((e) => !games.rows.some((g) => String(g.name) === e.name));
+  /* Los juegos de ejemplo vienen con el programa: se crean una vez, sin que la docente tenga que habilitarlos. */
+  useEffect(() => {
+    instalarEjemplos().catch((e) => setError(errorText(e)));
+  }, []);
 
-  /** Crea un juego de ejemplo por cada tipo que todavía no esté, con sus preguntas en inglés. */
-  const loadExamples = async () => {
-    setLoadingExamples(true);
-    setError(null);
-    try {
-      for (const example of missingExamples) {
-        const spec = QUESTION_SPECS[example.gameType];
-        const game = await db.create("games", { name: example.name, game_type: example.gameType, favorite: toFlag(false), config: JSON.stringify({ timerSecs: 0 }) });
-        const collection = await db.create("collections", { name: `Juego · ${example.name}` });
-        await db.update("games", game.id, { collection_id: collection.id });
-        for (const item of example.items) {
-          const payload = { ...(spec.defaults ?? {}), ...item };
-          const row = await db.create("items", { item_type: spec.itemType, language: "en", data: JSON.stringify(payload) });
-          await db.setLinks("item_collections", row.id, [String(collection.id)]);
-        }
-      }
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setLoadingExamples(false);
-    }
-  };
-
+  /* Los ejemplos no se mezclan con «Todos»: cada uno vive en el apartado de su tipo. */
+  const userGames = games.rows.filter((g) => !isExample(g));
   const visible = useMemo(
-    () => games.rows.filter((g) => filter === "todos" || g.game_type === filter).sort((a, b) => Number(bool(b.favorite)) - Number(bool(a.favorite))),
+    () =>
+      filter === "todos"
+        ? userGames.sort((a, b) => Number(bool(b.favorite)) - Number(bool(a.favorite)))
+        : games.rows
+            .filter((g) => g.game_type === filter)
+            .sort((a, b) => Number(isExample(b)) - Number(isExample(a)) || Number(bool(b.favorite)) - Number(bool(a.favorite))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [games.rows, filter],
   );
-  const favorites = games.rows.filter((g) => bool(g.favorite)).length;
+  const favorites = userGames.filter((g) => bool(g.favorite)).length;
   const items = useTable("items");
   const membersOf = (g: Row): Member[] => {
     const spec = QUESTION_SPECS[String(g.game_type)];
@@ -114,18 +138,11 @@ export default function JuegosPage({ navigate }: PageProps) {
     <>
       <PageHeader
         title="Juegos"
-        subtitle={`${games.rows.length} juegos guardados · ${favorites} favoritos. Elegí el tipo, agregá preguntas y después tocá Jugar.`}
+        subtitle={`${userGames.length} juegos guardados · ${favorites} favoritos. Elegí el tipo, agregá preguntas y después tocá Jugar.`}
         actions={
-          <>
-            {missingExamples.length > 0 && (
-              <Button variant="secondary" onClick={loadExamples} disabled={loadingExamples}>
-                {loadingExamples ? "Cargando ejemplos…" : "Cargar ejemplos en inglés"}
-              </Button>
-            )}
-            <Button variant="primary" icon={<Plus size={14} />} onClick={() => setEditing("new")}>
-              Nuevo juego
-            </Button>
-          </>
+          <Button variant="primary" icon={<Plus size={14} />} onClick={() => setEditing("new")}>
+            Nuevo juego
+          </Button>
         }
       />
       <ErrorNotice message={error} />
@@ -148,6 +165,12 @@ export default function JuegosPage({ navigate }: PageProps) {
           items={[{ id: "todos", label: "Todos" }, ...GAME_TYPES.map((t) => ({ id: t.id, label: t.label, title: t.playable ? undefined : "Motor en desarrollo" }))]}
         />
       </div>
+
+      {filter !== "todos" && visible.some(isExample) && (
+        <div className="mb-3 rounded-2xl bg-white/80 px-4 py-3 text-sm text-slate-text">
+          <span className="font-semibold text-tinta">Juego de ejemplo.</span> Viene incluido para que veas cómo funciona este tipo de juego. Podés jugarlo, editarlo o duplicarlo para crear el tuyo.
+        </div>
+      )}
 
       {visible.length === 0 ? (
         <Empty>No hay juegos de este tipo. Creá uno con «Nuevo juego».</Empty>
@@ -180,6 +203,7 @@ export default function JuegosPage({ navigate }: PageProps) {
                   <div className="font-display text-sm font-semibold leading-tight" style={{ color: theme.ink }}>{String(g.name)}</div>
                   <div className="mt-1 flex flex-wrap gap-1">
                     <span className={pill} style={{ color: theme.ink }}>{questionCount(g)} {questionCount(g) === 1 ? "pregunta" : "preguntas"}</span>
+                    {isExample(g) && <span className={pill} style={{ color: theme.ink }}>Ejemplo</span>}
                     {course && <span className={pill} style={{ color: theme.ink }}>{String(course.name).split("·")[1]?.trim() ?? String(course.name)}</span>}
                     {days !== null && <span className={pill} style={{ color: theme.ink }}>Usado hace {days === 0 ? "hoy" : `${days} días`}</span>}
                   </div>

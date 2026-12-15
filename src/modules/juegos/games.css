@@ -358,6 +358,14 @@
 .scene-rocket { animation: scene-bob 3.2s ease-in-out infinite; }
 .scene-flame { transform-box: fill-box; transform-origin: top center; animation: scene-flicker 0.3s ease-in-out infinite alternate; }
 .mascot-bob { transform-box: fill-box; transform-origin: center bottom; animation: scene-bob 2.6s ease-in-out infinite; }
+.scene-fall { transform-box: fill-box; transform-origin: center; animation: scene-fall 7s linear infinite; }
+.scene-blink { animation: scene-blink 2.8s ease-in-out infinite; }
+.scene-sweep { animation: scene-sweep 9s ease-in-out infinite alternate; }
+.scene-roll { transform-box: fill-box; transform-origin: center; animation: scene-roll 14s linear infinite; }
+.scene-rain { animation: scene-rain 1.6s linear infinite; }
+.scene-pulse-dot { transform-box: fill-box; transform-origin: center; animation: scene-pulse 3s ease-in-out infinite; }
+.scene-go-a { animation: scene-go-a 4s linear infinite; }
+.scene-go-b { animation: scene-go-b 5s linear infinite; }
 
 @keyframes scene-drift { from { transform: translateX(-14px); } to { transform: translateX(16px); } }
 @keyframes scene-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
@@ -370,6 +378,13 @@
 @keyframes scene-twinkle { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 @keyframes scene-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes scene-flicker { from { transform: scaleY(0.85); } to { transform: scaleY(1.15); } }
+@keyframes scene-fall { from { transform: translateY(-16px) rotate(0deg); } to { transform: translateY(150px) rotate(360deg); } }
+@keyframes scene-blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes scene-sweep { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes scene-roll { from { transform: translateX(-60px) rotate(0deg); } to { transform: translateX(1080px) rotate(720deg); } }
+@keyframes scene-rain { from { transform: translateY(-20px); opacity: 0.9; } to { transform: translateY(150px); opacity: 0.2; } }
+@keyframes scene-go-a { 0% { transform: translate(0, 0); opacity: 0; } 10%, 90% { opacity: 1; } 100% { transform: translate(140px, 50px); opacity: 0; } }
+@keyframes scene-go-b { 0% { transform: translate(0, 0); opacity: 0; } 10%, 90% { opacity: 1; } 100% { transform: translate(140px, 56px); opacity: 0; } }
 
 .kids-title {
   font-family: "Fredoka", var(--font-display), system-ui, sans-serif;
@@ -378,7 +393,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .scene-cloud, .scene-sun, .scene-fish, .scene-bubble, .scene-wave, .scene-rays,
-  .scene-fly, .scene-flap, .scene-star, .scene-planet, .scene-rocket, .scene-flame, .mascot-bob {
+  .scene-fly, .scene-flap, .scene-star, .scene-planet, .scene-rocket, .scene-flame, .mascot-bob,
+  .scene-fall, .scene-blink, .scene-sweep, .scene-roll, .scene-rain, .scene-pulse-dot, .scene-go-a, .scene-go-b {
     animation: none !important;
   }
 }

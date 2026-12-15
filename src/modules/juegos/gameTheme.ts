@@ -23,6 +23,7 @@ export const GAME_THEMES: Record<string, Palette> = {
   memory: { solid: "#E11D48", pastel: "#FFE4E6", blob1: "#FDA4AF", blob2: "#FECDD3", ink: "#9F1239" },
   ahorcado: { solid: "#EA580C", pastel: "#FFEDD5", blob1: "#FDBA74", blob2: "#FED7AA", ink: "#9A3412" },
   taboo: { solid: "#0D9488", pastel: "#CCFBF1", blob1: "#5EEAD4", blob2: "#99F6E4", ink: "#115E59" },
+  unir: { solid: "#8B5CF6", pastel: "#EDE9FE", blob1: "#C4B5FD", blob2: "#DDD6FE", ink: "#5B21B6" },
 };
 
 const FALLBACK: GameTheme = { ...GAME_THEMES.trivia, scene: "dia" };

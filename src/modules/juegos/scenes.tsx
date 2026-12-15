@@ -1,18 +1,20 @@
 import { useId } from "react";
 
 /** Escenarios animados de los juegos. Cada tipo de juego usa uno. */
-export type SceneKind = "dia" | "mar" | "bosque" | "espacio";
+export type SceneKind = "dia" | "mar" | "bosque" | "espacio" | "confeti" | "desierto" | "ciudad" | "foco" | "lluvia" | "red";
 
+/** Cada tipo de juego tiene su propio escenario, así dos juegos distintos nunca comparten fondo. */
 export const SCENE_OF_KIND: Record<string, SceneKind> = {
   trivia: "dia",
-  detectar_errores: "dia",
-  taboo: "dia",
   verdadero_falso: "mar",
-  memory: "mar",
   completar_espacios: "bosque",
-  ahorcado: "bosque",
   ordenar_oraciones: "espacio",
-  jeopardy: "espacio",
+  memory: "confeti",
+  ahorcado: "desierto",
+  detectar_errores: "ciudad",
+  jeopardy: "foco",
+  taboo: "lluvia",
+  unir: "red",
 };
 
 export const sceneOf = (kind: string): SceneKind => SCENE_OF_KIND[kind] ?? "dia";
@@ -31,6 +33,12 @@ export function GameScene({ scene, className = "" }: { scene: SceneKind; classNa
           {scene === "mar" && (<><stop offset="0" stopColor="#38bdf8" /><stop offset="1" stopColor="#0c4a6e" /></>)}
           {scene === "bosque" && (<><stop offset="0" stopColor="#bbf7d0" /><stop offset="1" stopColor="#fef9c3" /></>)}
           {scene === "espacio" && (<><stop offset="0" stopColor="#1e1b4b" /><stop offset="1" stopColor="#4c1d95" /></>)}
+          {scene === "confeti" && (<><stop offset="0" stopColor="#fbcfe8" /><stop offset="1" stopColor="#fdf2f8" /></>)}
+          {scene === "desierto" && (<><stop offset="0" stopColor="#fdba74" /><stop offset="1" stopColor="#fef3c7" /></>)}
+          {scene === "ciudad" && (<><stop offset="0" stopColor="#1e1b4b" /><stop offset="1" stopColor="#4338ca" /></>)}
+          {scene === "foco" && (<><stop offset="0" stopColor="#0c4a6e" /><stop offset="1" stopColor="#155e75" /></>)}
+          {scene === "lluvia" && (<><stop offset="0" stopColor="#0f766e" /><stop offset="1" stopColor="#5eead4" /></>)}
+          {scene === "red" && (<><stop offset="0" stopColor="#ede9fe" /><stop offset="1" stopColor="#c4b5fd" /></>)}
         </linearGradient>
       </defs>
       <rect width="1000" height="140" fill={`url(#sky-${uid})`} />
@@ -114,6 +122,124 @@ export function GameScene({ scene, className = "" }: { scene: SceneKind; classNa
             <path d="M192 120 Q200 146 208 120 Z" fill="#fb923c" className="scene-flame" />
           </g>
           <path d="M0 126 Q250 114 500 128 T1000 122 V140 H0 Z" fill="#312e81" />
+        </g>
+      )}
+
+      {scene === "confeti" && (
+        <g>
+          {[40, 110, 180, 250, 320, 390, 460, 530, 600, 670, 740, 810, 880, 950].map((x, i) => (
+            <rect
+              key={x}
+              x={x}
+              y={-6 + (i % 4) * 3}
+              width={i % 2 ? 9 : 6}
+              height={i % 2 ? 5 : 8}
+              rx="1"
+              fill={["#f472b6", "#facc15", "#60a5fa", "#34d399", "#a78bfa"][i % 5]}
+              className="scene-fall"
+              style={{ animationDelay: `${-(i * 0.5)}s` }}
+            />
+          ))}
+          <path d="M0 130 Q500 118 1000 130 V140 H0 Z" fill="#f9a8d4" />
+        </g>
+      )}
+
+      {scene === "desierto" && (
+        <g>
+          <circle cx="160" cy="46" r="22" fill="#fde047" className="scene-sun" />
+          <path d="M0 110 Q200 78 420 108 T1000 100 V140 H0 Z" fill="#f59e0b" />
+          <path d="M0 128 Q260 110 520 126 T1000 122 V140 H0 Z" fill="#d97706" />
+          <g>
+            <rect x="744" y="74" width="12" height="46" rx="6" fill="#15803d" />
+            <rect x="728" y="92" width="10" height="7" rx="3.5" fill="#15803d" />
+            <rect x="728" y="82" width="7" height="14" rx="3.5" fill="#15803d" />
+            <rect x="754" y="88" width="10" height="7" rx="3.5" fill="#15803d" />
+          </g>
+          <circle cx="0" cy="118" r="7" fill="#a16207" className="scene-roll" />
+        </g>
+      )}
+
+      {scene === "ciudad" && (
+        <g>
+          <circle cx="880" cy="30" r="14" fill="#e0e7ff" />
+          {[
+            [20, 70, 70], [100, 50, 95], [160, 80, 55], [250, 60, 110], [320, 90, 80], [420, 55, 100],
+            [485, 75, 65], [570, 60, 105], [640, 85, 75], [735, 55, 95], [800, 70, 60], [880, 90, 100],
+          ].map(([x, w, h], i) => (
+            <g key={x}>
+              <rect x={x} y={140 - h} width={w} height={h} fill={i % 2 ? "#3730a3" : "#312e81"} />
+              {h > 60 &&
+                [0, 1].map((col) => (
+                  <rect
+                    key={col}
+                    x={x + 10 + col * (w - 30)}
+                    y={140 - h + 14}
+                    width="10"
+                    height="12"
+                    rx="1"
+                    fill="#fde68a"
+                    className="scene-blink"
+                    style={{ animationDelay: `${-((i + col) * 0.7)}s` }}
+                  />
+                ))}
+            </g>
+          ))}
+        </g>
+      )}
+
+      {scene === "foco" && (
+        <g>
+          <g className="scene-sweep" style={{ transformOrigin: "500px 0px" }}>
+            <polygon points="480,0 520,0 650,140 350,140" fill="#fef08a" opacity="0.28" />
+          </g>
+          <g className="scene-sweep" style={{ transformOrigin: "500px 0px", animationDelay: "-4s" }}>
+            <polygon points="490,0 510,0 560,140 440,140" fill="#fef9c3" opacity="0.22" />
+          </g>
+          <circle cx="500" cy="2" r="9" fill="#fef9c3" />
+          <path d="M0 128 Q500 118 1000 128 V140 H0 Z" fill="#083344" />
+        </g>
+      )}
+
+      {scene === "lluvia" && (
+        <g>
+          <g className="scene-cloud">
+            <ellipse cx="200" cy="30" rx="70" ry="18" fill="#115e59" opacity="0.9" />
+            <ellipse cx="260" cy="22" rx="40" ry="20" fill="#115e59" opacity="0.9" />
+          </g>
+          <g className="scene-cloud" style={{ animationDelay: "-10s" }}>
+            <ellipse cx="720" cy="26" rx="62" ry="16" fill="#115e59" opacity="0.9" />
+          </g>
+          {[90, 150, 230, 300, 380, 460, 540, 610, 690, 770, 850, 930].map((x, i) => (
+            <line
+              key={x}
+              x1={x}
+              x2={x - 6}
+              y1="34"
+              y2="50"
+              stroke="#ccfbf1"
+              strokeWidth="2"
+              strokeLinecap="round"
+              className="scene-rain"
+              style={{ animationDelay: `${-((i * 0.37) % 1.6)}s` }}
+            />
+          ))}
+          <path d="M0 132 Q250 124 500 132 T1000 130 V140 H0 Z" fill="#0f766e" />
+        </g>
+      )}
+
+      {scene === "red" && (
+        <g>
+          {[[120, 50], [260, 100], [400, 40], [540, 96], [680, 36], [820, 90], [930, 50]].map(([x, y], i, all) =>
+            i < all.length - 1 ? (
+              <line key={`l${i}`} x1={x} y1={y} x2={all[i + 1][0]} y2={all[i + 1][1]} stroke="#8b5cf6" strokeWidth="2" opacity="0.45" />
+            ) : null,
+          )}
+          {[[120, 50], [260, 100], [400, 40], [540, 96], [680, 36], [820, 90], [930, 50]].map(([x, y], i) => (
+            <circle key={`n${i}`} cx={x} cy={y} r="6" fill="#7c3aed" className="scene-pulse-dot" style={{ animationDelay: `${-i * 0.6}s` }} />
+          ))}
+          <circle cx="120" cy="50" r="3.5" fill="#fff" className="scene-go-a" />
+          <circle cx="400" cy="40" r="3.5" fill="#fff" className="scene-go-b" />
+          <path d="M0 132 Q500 122 1000 132 V140 H0 Z" fill="#7c3aed" opacity="0.6" />
         </g>
       )}
     </svg>

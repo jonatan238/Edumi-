@@ -55,6 +55,13 @@ export const QUESTION_SPECS: Record<string, QuestionSpec> = {
     help: "Dos elementos que van juntos. Ej.: go – ir.",
     title: ["elemento_a", "elemento_b"],
   },
+  unir: {
+    itemType: "par",
+    keys: ["elemento_a", "elemento_b"],
+    defaults: { tipo_relacion: "traduccion" },
+    help: "Dos elementos que van juntos. El juego los muestra desordenados y el alumno los une con una línea. Ej.: book – libro.",
+    title: ["elemento_a", "elemento_b"],
+  },
   ahorcado: {
     itemType: "palabra",
     keys: ["texto", "pista", "traduccion"],

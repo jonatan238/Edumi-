@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { RotateCcw, Shuffle } from "lucide-react";
 import { Button, Chip, Empty } from "../../ui";
 import { TEAM_PRESETS, shuffle } from "../../domain/trivia";
@@ -29,6 +29,7 @@ function GameScreen({ kind, members, title }: { kind: string; members: Member[];
   if (kind === "ordenar_oraciones") return <SentenceGame members={members} title={title} />;
   if (kind === "taboo") return <TabooGame members={members} title={title} />;
   if (kind === "jeopardy") return <JeopardyGame members={members} title={title} />;
+  if (kind === "unir") return <UnirGame members={members} title={title} />;
   return <Empty>Este tipo de juego todavía no tiene una pantalla de juego.</Empty>;
 }
 
@@ -132,6 +133,165 @@ function MemoryGame({ members, title }: { members: Member[]; title: string }) {
         })}
       </div>
       {done && <p className="text-center font-display text-lg font-semibold text-verde-texto">¡Terminaron en {moves} jugadas!</p>}
+    </Frame>
+  );
+}
+
+/* ---------- Unir con flechas ---------- */
+
+interface Point { x: number; y: number }
+
+/** Dos columnas desordenadas: se toca un elemento de cada lado. Si es el par correcto, se traza la línea. */
+function UnirGame({ members, title }: { members: Member[]; title: string }) {
+  const pairs = useMemo(
+    () => members.map((m) => ({ a: str(m.data.elemento_a), b: str(m.data.elemento_b) })).filter((p) => p.a && p.b).slice(0, 8),
+    [members],
+  );
+  const [seed, setSeed] = useState(0);
+  const leftOrder = useMemo(() => shuffle(pairs.map((_, i) => i), Math.random), [pairs, seed]);
+  const rightOrder = useMemo(() => shuffle(pairs.map((_, i) => i), Math.random), [pairs, seed]);
+  const [selL, setSelL] = useState<number | null>(null);
+  const [selR, setSelR] = useState<number | null>(null);
+  const [matched, setMatched] = useState<number[]>([]);
+  const [wrong, setWrong] = useState<{ p: number; q: number } | null>(null);
+  const [errors, setErrors] = useState(0);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const leftRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
+  const rightRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
+  const [anchors, setAnchors] = useState<{ w: number; h: number; left: Record<number, Point>; right: Record<number, Point> }>({ w: 0, h: 0, left: {}, right: {} });
+
+  useEffect(() => {
+    setMatched([]);
+    setSelL(null);
+    setSelR(null);
+    setErrors(0);
+    setWrong(null);
+  }, [seed, pairs]);
+
+  useEffect(() => {
+    if (!wrong) return;
+    const t = window.setTimeout(() => setWrong(null), 800);
+    return () => window.clearTimeout(t);
+  }, [wrong]);
+
+  /* Mide dónde están los botones para trazar las líneas sobre el tablero. */
+  useLayoutEffect(() => {
+    const measure = () => {
+      const board = boardRef.current;
+      if (!board) return;
+      const base = board.getBoundingClientRect();
+      const left: Record<number, Point> = {};
+      const right: Record<number, Point> = {};
+      pairs.forEach((_, p) => {
+        const l = leftRefs.current.get(p)?.getBoundingClientRect();
+        const r = rightRefs.current.get(p)?.getBoundingClientRect();
+        if (l) left[p] = { x: l.right - base.left, y: l.top + l.height / 2 - base.top };
+        if (r) right[p] = { x: r.left - base.left, y: r.top + r.height / 2 - base.top };
+      });
+      setAnchors({ w: base.width, h: base.height, left, right });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [pairs, seed]);
+
+  const judge = (p: number, q: number) => {
+    setSelL(null);
+    setSelR(null);
+    if (p === q) setMatched((list) => [...list, p]);
+    else {
+      setErrors((e) => e + 1);
+      setWrong({ p, q });
+    }
+  };
+
+  const tapLeft = (p: number) => {
+    if (matched.includes(p) || wrong) return;
+    setSelL(p);
+    if (selR !== null) judge(p, selR);
+  };
+
+  const tapRight = (q: number) => {
+    if (matched.includes(q) || wrong) return;
+    setSelR(q);
+    if (selL !== null) judge(selL, q);
+  };
+
+  if (pairs.length < 2) return <Empty>Necesitás al menos 2 pares. Agregalos en el editor del juego.</Empty>;
+  const done = matched.length === pairs.length;
+  const reset = () => setSeed((s) => s + 1);
+
+  const line = (from: Point | undefined, to: Point | undefined) => (from && to ? { x1: from.x, y1: from.y, x2: to.x, y2: to.y } : null);
+
+  return (
+    <Frame title={title} actions={<Button variant="secondary" icon={<Shuffle size={13} />} onClick={reset}>Mezclar</Button>}>
+      <div className="flex flex-wrap gap-2">
+        <Chip tone="blue">Unidos {matched.length} de {pairs.length}</Chip>
+        <Chip tone="mist">Errores {errors}</Chip>
+      </div>
+      <p className="text-xs text-slate-text">Tocá un elemento de la izquierda y después su par de la derecha. Si acertás, se traza la línea.</p>
+      <div ref={boardRef} className="relative grid grid-cols-2 gap-x-20 gap-y-2">
+        <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+          {matched.map((p) => {
+            const seg = line(anchors.left[p], anchors.right[p]);
+            return seg ? <line key={`ok${p}`} {...seg} stroke="#10b981" strokeWidth="3" strokeLinecap="round" /> : null;
+          })}
+          {wrong &&
+            (() => {
+              const seg = line(anchors.left[wrong.p], anchors.right[wrong.q]);
+              return seg ? <line {...seg} stroke="#f43f5e" strokeWidth="3" strokeLinecap="round" strokeDasharray="6 6" /> : null;
+            })()}
+        </svg>
+        <div className="flex flex-col gap-2">
+          {leftOrder.map((p) => {
+            const isMatched = matched.includes(p);
+            const isSel = selL === p;
+            return (
+              <button
+                key={`L${p}`}
+                type="button"
+                ref={(el) => {
+                  if (el) leftRefs.current.set(p, el);
+                  else leftRefs.current.delete(p);
+                }}
+                disabled={isMatched}
+                onClick={() => tapLeft(p)}
+                className={`rounded-xl border px-4 py-2.5 text-left text-sm font-medium transition-colors ${
+                  isMatched ? "border-verde/40 bg-verde/15 text-verde-texto" : isSel ? "border-violeta bg-white text-tinta ring-2 ring-violeta/40" : "border-white/90 bg-white/90 text-tinta hover:bg-white"
+                }`}
+              >
+                {pairs[p].a}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-col gap-2">
+          {rightOrder.map((q) => {
+            const isMatched = matched.includes(q);
+            const isSel = selR === q;
+            return (
+              <button
+                key={`R${q}`}
+                type="button"
+                ref={(el) => {
+                  if (el) rightRefs.current.set(q, el);
+                  else rightRefs.current.delete(q);
+                }}
+                disabled={isMatched}
+                onClick={() => tapRight(q)}
+                className={`rounded-xl border px-4 py-2.5 text-left text-sm font-medium transition-colors ${
+                  isMatched ? "border-verde/40 bg-verde/15 text-verde-texto" : isSel ? "border-violeta bg-white text-tinta ring-2 ring-violeta/40" : "border-white/90 bg-white/90 text-tinta hover:bg-white"
+                }`}
+              >
+                {pairs[q].b}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {done && (
+        <p className="text-center font-display text-lg font-semibold text-verde-texto">¡Unieron todos los pares con {errors} {errors === 1 ? "error" : "errores"}!</p>
+      )}
     </Frame>
   );
 }
