@@ -6,8 +6,9 @@ import { db, errorText, type Row } from "../../lib/db";
 import { bool, toFlag } from "../../lib/format";
 import { useRecordDraft, useTable } from "../../lib/hooks";
 import { countText } from "../../domain/text";
+import { ia, type RespuestaIA } from "../../lib/ia";
 import { compareWords, type Piece } from "../../domain/comparador";
-import { Button, Card, ComingSoon, Chip, ConfirmDialog, Empty, ErrorNotice, Field, Modal, PageHeader, SaveBadge, Tabs, TextArea, TextInput, Toggle } from "../../ui";
+import { Button, Card, Chip, ConfirmDialog, Empty, ErrorNotice, Field, Modal, PageHeader, SaveBadge, Tabs, TextArea, TextInput, Toggle } from "../../ui";
 import type { PageProps } from "../../shell/types";
 import DiccionarioTab from "./DiccionarioTab";
 
@@ -92,22 +93,78 @@ function WorkSpace() {
             </ul>
           )}
         </div>
-        <div className="section-label">Acciones sobre la selección</div>
-        <div className="flex flex-wrap gap-2">
-          {["Traducir", "Corregir", "Explicar", "Registro", "Falsos amigos", "Terminología"].map((a) => (
-            <Button key={a} variant="secondary" className="h-9 px-3 text-xs" disabled title="Requiere el asistente de IA (capa 2)">
-              {a}
-            </Button>
-          ))}
-        </div>
-        <ComingSoon text="Las acciones de IA llegan en la capa 2" />
-        <p className="text-xs text-slate-text">Lo que devuelva la IA será una sugerencia editable. Nada se aplica sin tu confirmación.</p>
+        <AccionesIA texto={original} onUsarComoTraduccion={setTranslation} />
       </Card>
     </div>
   );
 }
 
 const GLOSSARY_HEADERS = ["term", "equivalent", "topic", "notes", "definition"];
+
+const ACCIONES: { id: string; etiqueta: string; instruccion: string }[] = [
+  { id: "traducir", etiqueta: "Traducir", instruccion: "Traducí este texto al español rioplatense, manteniendo el mismo significado. Devolvé solo la traducción." },
+  { id: "corregir", etiqueta: "Corregir", instruccion: "Corregí los errores de gramática y ortografía de este texto en inglés. Devolvé solo el texto corregido." },
+  { id: "explicar", etiqueta: "Explicar", instruccion: "Explicá en español, en 3 a 5 frases, el significado y la gramática de este texto en inglés." },
+  { id: "registro", etiqueta: "Registro", instruccion: "Indicá si el registro de este texto en inglés es formal, informal o neutro, en español, y sugerí una versión más formal en inglés." },
+  { id: "falsos", etiqueta: "Falsos amigos", instruccion: "Identificá los falsos amigos entre inglés y español que aparecen en este texto y explicá cada uno en español." },
+  { id: "terminologia", etiqueta: "Terminología", instruccion: "Listá los términos técnicos o clave de este texto con su equivalente en español." },
+];
+
+/** Acciones de IA sobre el texto en inglés. Devuelven una sugerencia que la docente decide si usar. */
+function AccionesIA({ texto, onUsarComoTraduccion }: { texto: string; onUsarComoTraduccion: (t: string) => void }) {
+  const [ocupada, setOcupada] = useState<string | null>(null);
+  const [resultado, setResultado] = useState<{ accion: string; respuesta: RespuestaIA } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const ejecutar = async (accion: { id: string; etiqueta: string; instruccion: string }) => {
+    setOcupada(accion.id);
+    setError(null);
+    setResultado(null);
+    try {
+      const respuesta = await ia.generate(texto, accion.instruccion);
+      setResultado({ accion: accion.etiqueta, respuesta });
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setOcupada(null);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="section-label">Acciones sobre el texto</div>
+      <div className="flex flex-wrap gap-2">
+        {ACCIONES.map((a) => (
+          <Button
+            key={a.id}
+            variant="secondary"
+            className="h-9 px-3 text-xs"
+            disabled={ocupada !== null || texto.trim() === ""}
+            onClick={() => ejecutar(a)}
+            title={texto.trim() === "" ? "Pegá un texto en inglés primero" : undefined}
+          >
+            {ocupada === a.id ? "Pensando…" : a.etiqueta}
+          </Button>
+        ))}
+      </div>
+      <ErrorNotice message={error} />
+      {resultado && (
+        <div className="space-y-2 rounded-2xl bg-white/80 p-3">
+          <div className="text-xs font-semibold text-slate-text">Sugerencia · {resultado.accion}</div>
+          <div className="whitespace-pre-wrap text-sm text-tinta">{resultado.respuesta.texto}</div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-slate-text">Revisala antes de usarla. Nada se aplica solo.</span>
+            {resultado.accion === "Traducir" && (
+              <Button variant="secondary" className="h-8 px-3 text-xs" onClick={() => onUsarComoTraduccion(resultado.respuesta.texto)}>
+                Usar como traducción
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Glossary() {
   const entries = useTable("glossary_entries");
