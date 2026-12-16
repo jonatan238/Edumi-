@@ -1,22 +1,17 @@
 import { call } from "./backend";
 
-export type EstadoProveedor = {
-  id: string;
-  nombre: string;
-  tieneClave: boolean;
+export type EstadoIA = {
   autorizado: boolean;
 };
 
 export type RespuestaIA = {
   texto: string;
-  proveedor: string;
+  modelo: string;
 };
 
-/** Llamadas al Asistente IA. Las claves nunca vuelven al frontend: solo se envían para guardarlas. */
+/** Asistente IA: habla con el intermediario de Edumi. No hay claves en la app. */
 export const ia = {
-  status: () => call<EstadoProveedor[]>("ai_status"),
-  setKey: (id: string, clave: string) => call<void>("ai_set_key", { id, clave }),
-  clearKey: (id: string) => call<void>("ai_clear_key", { id }),
-  setConsent: (id: string, autorizado: boolean) => call<void>("ai_set_consent", { id, autorizado }),
+  status: () => call<EstadoIA>("ai_status"),
+  setConsent: (autorizado: boolean) => call<void>("ai_set_consent", { autorizado }),
   generate: (texto: string, instruccion: string) => call<RespuestaIA>("ai_generate", { texto, instruccion }),
 };

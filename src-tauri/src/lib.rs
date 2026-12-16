@@ -35,7 +35,6 @@ pub fn run() {
             app.manage(db::Db::new(conn));
             app.manage(session::SessionState(Mutex::new(None)));
             app.manage(grants::FileGrants::default());
-            app.manage(ai::EstadoIA::default());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -92,8 +91,6 @@ pub fn run() {
             window::window_close,
             windows_user_name,
             ai::ai_status,
-            ai::ai_set_key,
-            ai::ai_clear_key,
             ai::ai_set_consent,
             ai::ai_generate,
         ])

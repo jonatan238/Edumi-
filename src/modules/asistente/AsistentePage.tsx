@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, Plus, Sparkles } from "lucide-react";
 import { db, errorText } from "../../lib/db";
 import { useRecordDraft, useTable } from "../../lib/hooks";
-import { ia, type EstadoProveedor, type RespuestaIA } from "../../lib/ia";
+import { ia, type RespuestaIA } from "../../lib/ia";
 import { Button, Card, Empty, ErrorNotice, PageHeader, SaveBadge, TextArea, TextInput } from "../../ui";
 import type { PageProps } from "../../shell/types";
 import type { Row } from "../../lib/db";
@@ -11,7 +11,7 @@ const PRIVACY = [
   "Solo se envía el texto que seleccionás y tu instrucción",
   "Los nombres de alumnos nunca se envían",
   "Ningún cambio se aplica sin tu confirmación",
-  "Las claves se guardan en el Administrador de credenciales de Windows",
+  "No hay claves en la app: el servicio las guarda en Cloudflare",
 ];
 
 /** Asistente IA: conversaciones, proveedores con respaldo y generación sobre el texto seleccionado. */
@@ -65,7 +65,7 @@ export default function AsistentePage(_props: PageProps) {
         </Card>
 
         <div className="space-y-6">
-          <Proveedores />
+          <Consentimiento />
           <Card className="space-y-4">
             <div className="section-label">Privacidad y control</div>
             <ul className="space-y-3">
@@ -131,7 +131,7 @@ function Generador() {
         <div className="rounded-2xl bg-white/80 p-4">
           <div className="whitespace-pre-wrap text-sm text-tinta">{resultado.texto}</div>
           <div className="mt-3 text-xs text-slate-text">
-            Generado con {resultado.proveedor}. Revisalo antes de usarlo.
+            Generado con {resultado.modelo}. Revisalo antes de usarlo.
           </div>
         </div>
       )}
@@ -139,83 +139,45 @@ function Generador() {
   );
 }
 
-/** Claves y autorizaciones por proveedor. La clave se escribe una vez y no se vuelve a mostrar. */
-function Proveedores() {
-  const [estados, setEstados] = useState<EstadoProveedor[]>([]);
+/** Autorización única para enviar el texto seleccionado al asistente de Edumi. */
+function Consentimiento() {
+  const [autorizado, setAutorizado] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const cargar = async () => setEstados(await ia.status());
-
   useEffect(() => {
-    cargar().catch((e) => setError(errorText(e)));
+    ia.status()
+      .then((e) => setAutorizado(e.autorizado))
+      .catch((e) => setError(errorText(e)));
   }, []);
 
-  const accion = async (fn: () => Promise<void>) => {
+  const cambiar = async (valor: boolean) => {
     setError(null);
     try {
-      await fn();
-      await cargar();
+      await ia.setConsent(valor);
+      setAutorizado(valor);
     } catch (e) {
       setError(errorText(e));
     }
   };
 
   return (
-    <Card className="space-y-4">
-      <div className="section-label">Proveedores gratuitos</div>
-      <p className="text-xs text-slate-text">Se prueban en orden. Si uno se queda sin cuota, pasa al siguiente.</p>
+    <Card className="space-y-3">
+      <div className="section-label">Envío de contenido</div>
       <ErrorNotice message={error} />
-      {estados.map((p) => (
-        <ProveedorFila key={p.id} estado={p} onAccion={accion} />
-      ))}
-    </Card>
-  );
-}
-
-function ProveedorFila({ estado, onAccion }: { estado: EstadoProveedor; onAccion: (fn: () => Promise<void>) => Promise<void> }) {
-  const [clave, setClave] = useState("");
-  return (
-    <div className="space-y-2 rounded-2xl bg-white/70 p-3">
-      <div className="flex items-center justify-between">
-        <span className="font-semibold text-sm">{estado.nombre}</span>
-        <span className="text-xs text-slate-text">{estado.tieneClave ? "Clave guardada" : "Sin clave"}</span>
-      </div>
-      <label className="flex items-start gap-2 text-xs">
+      <label className="flex items-start gap-2 text-sm">
         <input
           type="checkbox"
-          checked={estado.autorizado}
-          onChange={(e) => onAccion(() => ia.setConsent(estado.id, e.target.checked))}
+          checked={autorizado === true}
+          disabled={autorizado === null}
+          onChange={(e) => cambiar(e.target.checked)}
           className="mt-0.5"
         />
-        <span>Autorizo enviar a {estado.nombre} el texto que seleccione.</span>
+        <span>Autorizo que el texto que seleccione se envíe al asistente de IA de Edumi para generar contenido.</span>
       </label>
-      <div className="flex gap-2">
-        <TextInput
-          type="password"
-          autoComplete="off"
-          aria-label={`Clave de ${estado.nombre}`}
-          placeholder={estado.tieneClave ? "Reemplazar clave…" : "Pegá tu clave…"}
-          value={clave}
-          onChange={(e) => setClave(e.target.value)}
-        />
-        <Button
-          onClick={() =>
-            onAccion(async () => {
-              await ia.setKey(estado.id, clave);
-              setClave("");
-            })
-          }
-          disabled={!clave.trim()}
-        >
-          Guardar
-        </Button>
-      </div>
-      {estado.tieneClave && (
-        <button type="button" className="text-xs text-rosa-texto underline" onClick={() => onAccion(() => ia.clearKey(estado.id))}>
-          Quitar clave
-        </button>
-      )}
-    </div>
+      <p className="text-xs text-slate-text">
+        El asistente usa un servicio de Google (Gemini). Lo que envíes puede quedar sujeto a sus condiciones para el uso gratuito.
+      </p>
+    </Card>
   );
 }
 

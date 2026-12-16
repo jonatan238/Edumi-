@@ -1,0 +1,11 @@
+name = "edumi-ia"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Crear el KV con: npx wrangler kv namespace create LIMITS
+# y pegar aquí el id que devuelve.
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "REEMPLAZAR_CON_ID_DEL_KV"
+
+# La clave NO va en este archivo. Cargala con: npx wrangler secret put GEMINI_API_KEY
