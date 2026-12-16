@@ -3,7 +3,7 @@
 // Límites: por instalación (id aleatorio) y un tope global por día. Los contadores viven en KV (LIMITS).
 // Nunca se registra el texto que llega.
 
-const MODELOS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+const MODELOS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
 const LIMITE_POR_INSTALACION = 30;
 const LIMITE_GLOBAL = 2000;
 const MAX_TEXTO = 6000;
@@ -89,12 +89,13 @@ export default {
     await env.LIMITS.put(claveInstalacion, String((await contar(env, claveInstalacion)) + 1), dosDias);
     await env.LIMITS.put(claveGlobal, String((await contar(env, claveGlobal)) + 1), dosDias);
 
+    let ultimoEstado = 0;
     for (const modelo of MODELOS) {
       try {
         const respuesta = await llamarGemini(env, modelo, pedido.texto, pedido.instruccion);
-        // 429, 5xx y timeouts: se prueba el siguiente modelo.
-        if (respuesta.status === 429 || respuesta.status >= 500) continue;
-        if (!respuesta.ok) return json({ error: "El servicio de IA no está disponible en este momento." }, 502);
+        ultimoEstado = respuesta.status;
+        // Cualquier fallo (modelo inexistente, saturación, timeout): se prueba el siguiente modelo.
+        if (!respuesta.ok) continue;
         const datos = await respuesta.json();
         const texto = (datos?.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
         if (texto) return json({ texto, modelo });
@@ -102,6 +103,10 @@ export default {
         continue;
       }
     }
-    return json({ error: "La IA está saturada. Probá de nuevo en unos minutos." }, 503);
+    // Sin clave válida: no tiene sentido seguir, y el mensaje tiene que decirlo.
+    if (ultimoEstado === 401 || ultimoEstado === 403) {
+      return json({ error: "La clave de Gemini no es válida o no tiene permiso. Avisá al administrador de Edumi." }, 502);
+    }
+    return json({ error: `La IA está saturada o no está disponible (código de Gemini: ${ultimoEstado || "sin respuesta"}). Probá de nuevo en unos minutos.` }, 503);
   },
 };

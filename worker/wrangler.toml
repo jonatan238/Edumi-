@@ -6,6 +6,6 @@ compatibility_date = "2026-01-01"
 # y pegar aquí el id que devuelve.
 [[kv_namespaces]]
 binding = "LIMITS"
-id = "REEMPLAZAR_CON_ID_DEL_KV"
+id = "0be82c05a5a741e0a4dfb4512869bb9b"
 
 # La clave NO va en este archivo. Cargala con: npx wrangler secret put GEMINI_API_KEY

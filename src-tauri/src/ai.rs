@@ -13,7 +13,7 @@ use tauri::Manager;
 use crate::db::{conn, Db};
 
 /// Dirección del intermediario. Reemplazar por la URL real después de `wrangler deploy`.
-const URL_IA: &str = "https://REEMPLAZAR.workers.dev";
+const URL_IA: &str = "https://edumi-ia.pjonatan140.workers.dev";
 const CABECERA_APP: (&str, &str) = ("X-Edumi-App", "edumi-1");
 const MAX_TEXTO: usize = 6000;
 const MAX_INSTRUCCION: usize = 500;
