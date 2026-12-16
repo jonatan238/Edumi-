@@ -2,7 +2,7 @@
 
 Aplicación de escritorio para docentes (Windows), hecha con Tauri 2, Rust, SQLite, React y Tailwind. Diseño según `classroom.pdf` (Documento maestro v0.2).
 
-Estado: **versión 0.1.20**. Las capas 1 y 2 están hechas, salvo la conexión con el asistente de IA y la firma de código de Windows, que quedan para más adelante. Ver «Pendiente».
+Estado: **versión 0.1.21**. Las capas 1 y 2 están hechas, salvo la conexión con el asistente de IA y la firma de código de Windows, que quedan para más adelante. Ver «Pendiente».
 
 Logo: `src/assets/edumi-logo.png` (fuente de los íconos en `src-tauri/icons` y del favicon en `public/favicon.png`).
 
