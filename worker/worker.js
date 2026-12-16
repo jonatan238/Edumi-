@@ -62,8 +62,17 @@ async function llamarGemini(env, modelo, texto, instruccion) {
 
 export default {
   async fetch(request, env) {
-    if (request.method !== "POST") return json({ error: "Método no permitido." }, 405);
     if (request.headers.get(CABECERA) !== VALOR_CABECERA) return json({ error: "Solicitud no válida." }, 403);
+    const dia = new Date().toISOString().slice(0, 10);
+
+    // Consulta de uso: no gasta cuota.
+    if (request.method === "GET") {
+      const id = new URL(request.url).searchParams.get("id") ?? "";
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: "Identificador de instalación no válido." }, 400);
+      const usados = await contar(env, `inst:${id}:${dia}`);
+      return json({ usados, limite: LIMITE_POR_INSTALACION });
+    }
+    if (request.method !== "POST") return json({ error: "Método no permitido." }, 405);
 
     let pedido;
     try {
@@ -74,11 +83,10 @@ export default {
     const error = validarPedido(pedido);
     if (error) return json({ error }, 400);
 
-    const dia = new Date().toISOString().slice(0, 10);
     const claveInstalacion = `inst:${pedido.id}:${dia}`;
     const claveGlobal = `global:${dia}`;
     if ((await contar(env, claveInstalacion)) >= LIMITE_POR_INSTALACION) {
-      return json({ error: `Llegaste al límite de ${LIMITE_POR_INSTALACION} pedidos de hoy.` }, 429);
+      return json({ error: `Llegaste al límite de ${LIMITE_POR_INSTALACION} pedidos de hoy.`, usados: LIMITE_POR_INSTALACION, limite: LIMITE_POR_INSTALACION }, 429);
     }
     if ((await contar(env, claveGlobal)) >= LIMITE_GLOBAL) {
       return json({ error: "Se agotó el uso gratuito de hoy. Probá mañana." }, 429);
@@ -86,7 +94,8 @@ export default {
 
     // Se cuenta antes de llamar: así un pedido que falla también consume cuota y no se puede reintentar sin límite.
     const dosDias = { expirationTtl: 172800 };
-    await env.LIMITS.put(claveInstalacion, String((await contar(env, claveInstalacion)) + 1), dosDias);
+    const usados = await contar(env, claveInstalacion);
+    await env.LIMITS.put(claveInstalacion, String(usados + 1), dosDias);
     await env.LIMITS.put(claveGlobal, String((await contar(env, claveGlobal)) + 1), dosDias);
 
     let ultimoEstado = 0;
@@ -98,7 +107,7 @@ export default {
         if (!respuesta.ok) continue;
         const datos = await respuesta.json();
         const texto = (datos?.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
-        if (texto) return json({ texto, modelo });
+        if (texto) return json({ texto, modelo, usados: usados + 1, limite: LIMITE_POR_INSTALACION });
       } catch {
         continue;
       }

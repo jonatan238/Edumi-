@@ -23,6 +23,7 @@ const CLAVE_INSTALACION: &str = "ia_install_id";
 /// Transporte HTTP: se reemplaza por una versión falsa en las pruebas.
 pub trait Transporte {
     fn post(&self, url: &str, cuerpo: &Value) -> Result<(u16, String), String>;
+    fn get(&self, url: &str) -> Result<(u16, String), String>;
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -30,6 +31,15 @@ pub trait Transporte {
 pub struct Respuesta {
     pub texto: String,
     pub modelo: String,
+    pub usados: Option<u64>,
+    pub limite: Option<u64>,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Uso {
+    pub usados: u64,
+    pub limite: u64,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -64,7 +74,12 @@ pub fn interpretar(codigo: u16, cuerpo: &str) -> Result<Respuesta, String> {
             return Err("La IA no devolvió texto. Probá de nuevo.".into());
         }
         let modelo = datos["modelo"].as_str().unwrap_or_default().to_string();
-        return Ok(Respuesta { texto, modelo });
+        return Ok(Respuesta {
+            texto,
+            modelo,
+            usados: datos["usados"].as_u64(),
+            limite: datos["limite"].as_u64(),
+        });
     }
     match datos["error"].as_str() {
         Some(mensaje) if !mensaje.is_empty() => Err(mensaje.to_string()),
@@ -103,6 +118,23 @@ fn id_instalacion(db: &Db) -> Result<String, String> {
     Ok(id)
 }
 
+/// Cuántos pedidos lleva hoy esta instalación. No gasta cuota.
+#[tauri::command]
+pub async fn ai_usage(app: tauri::AppHandle) -> Result<Uso, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let db = app.state::<Db>();
+        let id = id_instalacion(&db)?;
+        let (codigo, cuerpo) = UreqTransporte.get(&format!("{URL_IA}?id={id}"))?;
+        let datos: Value = serde_json::from_str(&cuerpo).unwrap_or(Value::Null);
+        match (codigo, datos["usados"].as_u64(), datos["limite"].as_u64()) {
+            (200, Some(usados), Some(limite)) => Ok(Uso { usados, limite }),
+            _ => Err("No se pudo leer el uso del asistente.".to_string()),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 pub fn ai_status(db: tauri::State<'_, Db>) -> Result<EstadoIA, String> {
     Ok(EstadoIA { autorizado: autorizado(&db)? })
@@ -138,11 +170,23 @@ impl Transporte for UreqTransporte {
             .timeout(Duration::from_secs(40))
             .set(CABECERA_APP.0, CABECERA_APP.1)
             .send_json(cuerpo.clone());
-        match resultado {
-            Ok(r) => Ok((r.status(), r.into_string().unwrap_or_default())),
-            Err(ureq::Error::Status(codigo, r)) => Ok((codigo, r.into_string().unwrap_or_default())),
-            Err(ureq::Error::Transport(_)) => Err("Sin conexión con el asistente. Revisá internet.".to_string()),
-        }
+        respuesta_de(resultado)
+    }
+
+    fn get(&self, url: &str) -> Result<(u16, String), String> {
+        let resultado = ureq::get(url)
+            .timeout(Duration::from_secs(20))
+            .set(CABECERA_APP.0, CABECERA_APP.1)
+            .call();
+        respuesta_de(resultado)
+    }
+}
+
+fn respuesta_de(resultado: Result<ureq::Response, ureq::Error>) -> Result<(u16, String), String> {
+    match resultado {
+        Ok(r) => Ok((r.status(), r.into_string().unwrap_or_default())),
+        Err(ureq::Error::Status(codigo, r)) => Ok((codigo, r.into_string().unwrap_or_default())),
+        Err(ureq::Error::Transport(_)) => Err("Sin conexión con el asistente. Revisá internet.".to_string()),
     }
 }
 
@@ -162,6 +206,9 @@ mod tests {
             self.cuerpos.borrow_mut().push(cuerpo.clone());
             self.respuesta.clone()
         }
+        fn get(&self, _url: &str) -> Result<(u16, String), String> {
+            self.respuesta.clone()
+        }
     }
 
     #[test]
@@ -175,8 +222,10 @@ mod tests {
 
     #[test]
     fn respuesta_correcta_devuelve_texto_y_modelo() {
-        let r = interpretar(200, r#"{"texto":"1. What is…?","modelo":"gemini-2.5-flash-lite"}"#).unwrap();
-        assert_eq!(r, Respuesta { texto: "1. What is…?".into(), modelo: "gemini-2.5-flash-lite".into() });
+        let r = interpretar(200, r#"{"texto":"1. What is…?","modelo":"gemini-2.5-flash-lite","usados":3,"limite":30}"#).unwrap();
+        assert_eq!(r.texto, "1. What is…?");
+        assert_eq!(r.modelo, "gemini-2.5-flash-lite");
+        assert_eq!((r.usados, r.limite), (Some(3), Some(30)));
     }
 
     #[test]

@@ -7,6 +7,7 @@ import { bool, toFlag } from "../../lib/format";
 import { useRecordDraft, useTable } from "../../lib/hooks";
 import { countText } from "../../domain/text";
 import { ia, type RespuestaIA } from "../../lib/ia";
+import { BotonCopiar } from "../asistente/AsistentePage";
 import { compareWords, type Piece } from "../../domain/comparador";
 import { Button, Card, Chip, ConfirmDialog, Empty, ErrorNotice, Field, Modal, PageHeader, SaveBadge, Tabs, TextArea, TextInput, Toggle } from "../../ui";
 import type { PageProps } from "../../shell/types";
@@ -151,14 +152,17 @@ function AccionesIA({ texto, onUsarComoTraduccion }: { texto: string; onUsarComo
       {resultado && (
         <div className="space-y-2 rounded-2xl bg-white/80 p-3">
           <div className="text-xs font-semibold text-slate-text">Sugerencia · {resultado.accion}</div>
-          <div className="whitespace-pre-wrap text-sm text-tinta">{resultado.respuesta.texto}</div>
-          <div className="flex items-center justify-between gap-2">
+          <div className="whitespace-pre-wrap text-sm leading-relaxed text-tinta select-text">{resultado.respuesta.texto}</div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-slate-text">Revisala antes de usarla. Nada se aplica solo.</span>
-            {resultado.accion === "Traducir" && (
-              <Button variant="secondary" className="h-8 px-3 text-xs" onClick={() => onUsarComoTraduccion(resultado.respuesta.texto)}>
-                Usar como traducción
-              </Button>
-            )}
+            <div className="flex items-center gap-1">
+              <BotonCopiar texto={resultado.respuesta.texto} />
+              {resultado.accion === "Traducir" && (
+                <Button variant="secondary" className="h-8 px-3 text-xs" onClick={() => onUsarComoTraduccion(resultado.respuesta.texto)}>
+                  Usar como traducción
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       )}

@@ -93,6 +93,7 @@ pub fn run() {
             ai::ai_status,
             ai::ai_set_consent,
             ai::ai_generate,
+            ai::ai_usage,
         ])
         .run(tauri::generate_context!())
         .expect("No se pudo iniciar Edumi");

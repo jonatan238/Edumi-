@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
-import { Check, Plus, Sparkles } from "lucide-react";
-import { db, errorText } from "../../lib/db";
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy, Plus, Sparkles } from "lucide-react";
+import { db, errorText, type Row } from "../../lib/db";
 import { useRecordDraft, useTable } from "../../lib/hooks";
-import { ia, type RespuestaIA } from "../../lib/ia";
+import { ia, leerMensajes, type MensajeIA, type UsoIA } from "../../lib/ia";
 import { Button, Card, Empty, ErrorNotice, PageHeader, SaveBadge, TextArea, TextInput } from "../../ui";
 import type { PageProps } from "../../shell/types";
-import type { Row } from "../../lib/db";
 
 const PRIVACY = [
   "Solo se envía el texto que seleccionás y tu instrucción",
@@ -14,7 +13,7 @@ const PRIVACY = [
   "No hay claves en la app: el servicio las guarda en Cloudflare",
 ];
 
-/** Asistente IA: conversaciones, proveedores con respaldo y generación sobre el texto seleccionado. */
+/** Asistente IA: cada consulta se guarda sola en una conversación. */
 export default function AsistentePage(_props: PageProps) {
   const conversations = useTable("ai_conversations");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -43,10 +42,10 @@ export default function AsistentePage(_props: PageProps) {
       />
       <ErrorNotice message={error} />
 
-      <div className="mt-4 grid gap-6 xl:grid-cols-[260px_1fr_320px]">
+      <div className="mt-4 grid gap-6 xl:grid-cols-[260px_1fr_300px]">
         <Card className="space-y-2 p-4">
           <div className="section-label px-2 pb-2">Conversaciones</div>
-          {conversations.rows.length === 0 && <Empty>Todavía no hay conversaciones.</Empty>}
+          {conversations.rows.length === 0 && <Empty>Todavía no hay conversaciones. Se crean solas al generar algo.</Empty>}
           {conversations.rows.map((c) => (
             <button
               key={c.id}
@@ -60,11 +59,13 @@ export default function AsistentePage(_props: PageProps) {
         </Card>
 
         <Card className="flex min-h-[520px] flex-col">
-          {selected ? <ConversationHeader key={selected.id} conversation={selected} /> : <Empty>Creá una conversación para empezar.</Empty>}
-          <Generador />
+          {selected && <ConversationHeader key={selected.id} conversation={selected} />}
+          <Mensajes conversacion={selected} />
+          <Generador conversacion={selected} onError={setError} />
         </Card>
 
         <div className="space-y-6">
+          <Uso />
           <Consentimiento />
           <Card className="space-y-4">
             <div className="section-label">Privacidad y control</div>
@@ -85,35 +86,107 @@ export default function AsistentePage(_props: PageProps) {
   );
 }
 
-/** Texto seleccionado + instrucción. El resultado se muestra; nada se guarda ni se aplica solo. */
-function Generador() {
+/** Botón de copiar. Copia el texto al portapapeles y avisa que se copió. */
+export function BotonCopiar({ texto }: { texto: string }) {
+  const [copiado, setCopiado] = useState(false);
+  const copiar = async () => {
+    await navigator.clipboard.writeText(texto);
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 1500);
+  };
+  return (
+    <button
+      type="button"
+      onClick={copiar}
+      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-azul-texto hover:bg-sky-hint"
+    >
+      {copiado ? <Check size={13} /> : <Copy size={13} />}
+      {copiado ? "Copiado" : "Copiar"}
+    </button>
+  );
+}
+
+function Mensajes({ conversacion }: { conversacion: Row | undefined }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const mensajes = conversacion ? leerMensajes(conversacion.messages) : [];
+  useEffect(() => {
+    ref.current?.scrollTo({ top: ref.current.scrollHeight });
+  }, [mensajes.length]);
+
+  if (!conversacion) return <Empty>Creá una conversación o generá algo para empezar.</Empty>;
+  if (mensajes.length === 0) return <Empty>Esta conversación está vacía. Escribí abajo lo que necesitás.</Empty>;
+  return (
+    <div ref={ref} className="mt-4 flex max-h-[60vh] min-h-[240px] flex-col gap-4 overflow-y-auto pr-1">
+      {mensajes.map((m, i) => (
+        <Burbuja key={i} mensaje={m} />
+      ))}
+    </div>
+  );
+}
+
+function Burbuja({ mensaje }: { mensaje: MensajeIA }) {
+  if (mensaje.rol === "usuario") {
+    return (
+      <div className="ml-auto max-w-[85%] rounded-2xl bg-sky-hint/70 px-4 py-3">
+        <div className="text-xs font-semibold text-azul-texto">{mensaje.instruccion}</div>
+        <div className="mt-1 whitespace-pre-wrap text-xs text-slate-text select-text">{mensaje.texto}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="mr-auto max-w-[90%] space-y-2 rounded-2xl bg-white/85 px-4 py-3">
+      <div className="whitespace-pre-wrap text-sm leading-relaxed text-tinta select-text">{mensaje.texto}</div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-slate-text">Revisalo antes de usarlo · {mensaje.modelo}</span>
+        <BotonCopiar texto={mensaje.texto} />
+      </div>
+    </div>
+  );
+}
+
+/** Texto seleccionado + instrucción. Cada resultado se guarda en la conversación activa (o en una nueva). */
+function Generador({ conversacion, onError }: { conversacion: Row | undefined; onError: (m: string | null) => void }) {
   const [texto, setTexto] = useState("");
   const [instruccion, setInstruccion] = useState("");
   const [ocupado, setOcupado] = useState(false);
-  const [resultado, setResultado] = useState<RespuestaIA | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const generar = async () => {
     setOcupado(true);
-    setError(null);
-    setResultado(null);
+    onError(null);
     try {
-      setResultado(await ia.generate(texto, instruccion));
+      const respuesta = await ia.generate(texto, instruccion);
+      const ahora = new Date().toISOString();
+      const nuevos: MensajeIA[] = [
+        { rol: "usuario", instruccion, texto, fecha: ahora },
+        { rol: "asistente", texto: respuesta.texto, modelo: respuesta.modelo, fecha: ahora },
+      ];
+      if (conversacion) {
+        const anteriores = leerMensajes(conversacion.messages);
+        await db.update("ai_conversations", String(conversacion.id), { messages: JSON.stringify([...anteriores, ...nuevos]) });
+      } else {
+        await db.create("ai_conversations", {
+          title: instruccion.trim().slice(0, 48),
+          messages: JSON.stringify(nuevos),
+        });
+      }
+      setInstruccion("");
+      window.dispatchEvent(new Event("edumi:ia-uso"));
     } catch (e) {
-      setError(errorText(e));
+      onError(errorText(e));
+      window.dispatchEvent(new Event("edumi:ia-uso"));
     } finally {
       setOcupado(false);
     }
   };
 
   return (
-    <div className="mt-6 flex flex-1 flex-col gap-3">
+    <div className="mt-4 space-y-3">
       <TextArea
         aria-label="Texto seleccionado"
         placeholder="Pegá o escribí el texto que querés trabajar (máximo 6000 caracteres)…"
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
-        rows={5}
+        rows={4}
       />
       <div className="flex gap-2">
         <TextInput
@@ -126,16 +199,52 @@ function Generador() {
           {ocupado ? "Generando…" : "Generar"}
         </Button>
       </div>
-      <ErrorNotice message={error} />
-      {resultado && (
-        <div className="rounded-2xl bg-white/80 p-4">
-          <div className="whitespace-pre-wrap text-sm text-tinta">{resultado.texto}</div>
-          <div className="mt-3 text-xs text-slate-text">
-            Generado con {resultado.modelo}. Revisalo antes de usarlo.
-          </div>
-        </div>
-      )}
     </div>
+  );
+}
+
+/** Cuántos pedidos quedan hoy. Se actualiza después de cada consulta. */
+function Uso() {
+  const [uso, setUso] = useState<UsoIA | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const cargar = () =>
+    ia
+      .usage()
+      .then((u) => {
+        setUso(u);
+        setError(null);
+      })
+      .catch((e) => setError(errorText(e)));
+
+  useEffect(() => {
+    cargar();
+    window.addEventListener("edumi:ia-uso", cargar);
+    return () => window.removeEventListener("edumi:ia-uso", cargar);
+  }, []);
+
+  const porcentaje = uso ? Math.min(100, Math.round((uso.usados / uso.limite) * 100)) : 0;
+  const cerca = uso !== null && uso.usados >= uso.limite * 0.8;
+  return (
+    <Card className="space-y-3">
+      <div className="section-label">Uso de hoy</div>
+      <ErrorNotice message={error} />
+      {uso && (
+        <>
+          <div className="font-display text-2xl font-semibold">
+            {uso.usados} <span className="text-base font-normal text-slate-text">de {uso.limite} pedidos</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-mist">
+            <div className={`h-full ${cerca ? "bg-naranja" : "bg-violeta"}`} style={{ width: `${porcentaje}%` }} />
+          </div>
+          <p className="text-xs text-slate-text">
+            {uso.usados >= uso.limite
+              ? "Llegaste al límite de hoy. Se reinicia mañana."
+              : `Te quedan ${uso.limite - uso.usados} pedidos hoy. Se reinicia a medianoche (UTC).`}
+          </p>
+        </>
+      )}
+    </Card>
   );
 }
 
