@@ -20,9 +20,16 @@ export type UsoIA = {
 export const ia = {
   status: () => call<EstadoIA>("ai_status"),
   setConsent: (autorizado: boolean) => call<void>("ai_set_consent", { autorizado }),
-  generate: (texto: string, instruccion: string) => call<RespuestaIA>("ai_generate", { texto, instruccion }),
-  usage: () => call<UsoIA>("ai_usage"),
+  generate: (texto: string, instruccion: string) => call<RespuestaIA>("ai_generate", { texto, instruccion, dia: diaLocal() }),
+  usage: () => call<UsoIA>("ai_usage", { dia: diaLocal() }),
 };
+
+/** Día de hoy en la hora de esta PC (AAAA-MM-DD). El límite diario se reinicia a esa medianoche. */
+export function diaLocal(): string {
+  const d = new Date();
+  const dos = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+}
 
 /** Mensaje guardado dentro de una conversación. Se guarda en la base de la PC. */
 export type MensajeIA = {

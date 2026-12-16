@@ -61,8 +61,18 @@ pub fn validar(texto: &str, instruccion: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub fn construir_pedido(id_instalacion: &str, texto: &str, instruccion: &str) -> Value {
-    json!({ "id": id_instalacion, "texto": texto, "instruccion": instruccion })
+pub fn construir_pedido(id_instalacion: &str, texto: &str, instruccion: &str, dia: &str) -> Value {
+    json!({ "id": id_instalacion, "texto": texto, "instruccion": instruccion, "dia": dia })
+}
+
+/// El día local llega de la app como AAAA-MM-DD; cualquier otra cosa se rechaza.
+pub fn validar_dia(dia: &str) -> Result<(), String> {
+    let bytes = dia.as_bytes();
+    let formato = bytes.len() == 10
+        && bytes[4] == b'-'
+        && bytes[7] == b'-'
+        && bytes.iter().enumerate().all(|(i, b)| i == 4 || i == 7 || b.is_ascii_digit());
+    if formato { Ok(()) } else { Err("Fecha no válida.".into()) }
 }
 
 /// Interpreta la respuesta del intermediario. El mensaje de error viene ya en español; nunca incluye el texto enviado.
@@ -120,11 +130,12 @@ fn id_instalacion(db: &Db) -> Result<String, String> {
 
 /// Cuántos pedidos lleva hoy esta instalación. No gasta cuota.
 #[tauri::command]
-pub async fn ai_usage(app: tauri::AppHandle) -> Result<Uso, String> {
+pub async fn ai_usage(app: tauri::AppHandle, dia: String) -> Result<Uso, String> {
+    validar_dia(&dia)?;
     tauri::async_runtime::spawn_blocking(move || {
         let db = app.state::<Db>();
         let id = id_instalacion(&db)?;
-        let (codigo, cuerpo) = UreqTransporte.get(&format!("{URL_IA}?id={id}"))?;
+        let (codigo, cuerpo) = UreqTransporte.get(&format!("{URL_IA}?id={id}&dia={dia}"))?;
         let datos: Value = serde_json::from_str(&cuerpo).unwrap_or(Value::Null);
         match (codigo, datos["usados"].as_u64(), datos["limite"].as_u64()) {
             (200, Some(usados), Some(limite)) => Ok(Uso { usados, limite }),
@@ -147,15 +158,16 @@ pub fn ai_set_consent(db: tauri::State<'_, Db>, autorizado: bool) -> Result<(), 
 
 /// Genera contenido a partir del texto seleccionado. Corre fuera del hilo de la ventana.
 #[tauri::command]
-pub async fn ai_generate(app: tauri::AppHandle, texto: String, instruccion: String) -> Result<Respuesta, String> {
+pub async fn ai_generate(app: tauri::AppHandle, texto: String, instruccion: String, dia: String) -> Result<Respuesta, String> {
     validar(&texto, &instruccion)?;
+    validar_dia(&dia)?;
     tauri::async_runtime::spawn_blocking(move || {
         let db = app.state::<Db>();
         if !autorizado(&db)? {
             return Err("Autorizá el envío en el Asistente antes de usarlo.".to_string());
         }
         let id = id_instalacion(&db)?;
-        let pedido = construir_pedido(&id, &texto, &instruccion);
+        let pedido = construir_pedido(&id, &texto, &instruccion, &dia);
         UreqTransporte.post(URL_IA, &pedido).and_then(|(codigo, cuerpo)| interpretar(codigo, &cuerpo))
     })
     .await
@@ -213,11 +225,11 @@ mod tests {
 
     #[test]
     fn el_pedido_lleva_solo_id_texto_e_instruccion() {
-        let p = construir_pedido("0b6f1c2e-1111-4222-8333-444455556666", "Texto de clase", "hacé 3 preguntas");
-        let claves: Vec<&str> = p.as_object().unwrap().keys().map(String::as_str).collect();
-        let mut claves = claves;
+        let p = construir_pedido("0b6f1c2e-1111-4222-8333-444455556666", "Texto de clase", "hacé 3 preguntas", "2026-12-16");
+        let mut claves: Vec<&str> = p.as_object().unwrap().keys().map(String::as_str).collect();
         claves.sort();
-        assert_eq!(claves, vec!["id", "instruccion", "texto"]);
+        assert_eq!(claves, vec!["dia", "id", "instruccion", "texto"]);
+        assert_eq!(p["dia"], "2026-12-16");
     }
 
     #[test]
@@ -246,6 +258,14 @@ mod tests {
     }
 
     #[test]
+    fn el_dia_debe_tener_formato_fecha() {
+        assert!(validar_dia("2026-12-16").is_ok());
+        assert!(validar_dia("16/12/2026").is_err());
+        assert!(validar_dia("2026-12-1x").is_err());
+        assert!(validar_dia("").is_err());
+    }
+
+    #[test]
     fn valida_texto_y_instruccion() {
         assert!(validar("   ", "hacé preguntas").is_err());
         assert!(validar(&"a".repeat(MAX_TEXTO + 1), "x").is_err());
@@ -261,7 +281,7 @@ mod tests {
             urls: RefCell::new(vec![]),
             cuerpos: RefCell::new(vec![]),
         };
-        let p = construir_pedido("id", "t", "i");
+        let p = construir_pedido("id", "t", "i", "2026-12-16");
         let (codigo, cuerpo) = t.post(URL_IA, &p).unwrap();
         assert_eq!(interpretar(codigo, &cuerpo).unwrap().texto, "ok");
         assert_eq!(t.urls.borrow().as_slice(), &[URL_IA.to_string()]);

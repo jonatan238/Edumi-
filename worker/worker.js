@@ -27,6 +27,12 @@ function json(cuerpo, estado = 200) {
   });
 }
 
+/** Día local de la PC (AAAA-MM-DD) que manda la app. Si falta o es inválido, se usa el día UTC. */
+function diaValido(valor) {
+  if (typeof valor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valor)) return valor;
+  return new Date().toISOString().slice(0, 10);
+}
+
 function validarPedido(pedido) {
   const { texto, instruccion, id } = pedido ?? {};
   if (typeof texto !== "string" || !texto.trim() || texto.length > MAX_TEXTO) {
@@ -63,12 +69,13 @@ async function llamarGemini(env, modelo, texto, instruccion) {
 export default {
   async fetch(request, env) {
     if (request.headers.get(CABECERA) !== VALOR_CABECERA) return json({ error: "Solicitud no válida." }, 403);
-    const dia = new Date().toISOString().slice(0, 10);
 
     // Consulta de uso: no gasta cuota.
     if (request.method === "GET") {
-      const id = new URL(request.url).searchParams.get("id") ?? "";
+      const params = new URL(request.url).searchParams;
+      const id = params.get("id") ?? "";
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: "Identificador de instalación no válido." }, 400);
+      const dia = diaValido(params.get("dia"));
       const usados = await contar(env, `inst:${id}:${dia}`);
       return json({ usados, limite: LIMITE_POR_INSTALACION });
     }
@@ -82,6 +89,7 @@ export default {
     }
     const error = validarPedido(pedido);
     if (error) return json({ error }, 400);
+    const dia = diaValido(pedido.dia);
 
     const claveInstalacion = `inst:${pedido.id}:${dia}`;
     const claveGlobal = `global:${dia}`;
